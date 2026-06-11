@@ -17,6 +17,8 @@ test('serves the local UI shell and static assets', async () => {
     assert.match(page.contentType, /text\/html/);
     assert.match(page.body, /article2md/);
     assert.match(page.body, /app\.js/);
+    assert.match(page.body, /id="languageSwitch"/);
+    assert.match(page.body, /data-i18n="archive.title"/);
     assert.match(page.body, /id="urlInput" name="url" type="text"/);
     assert.match(page.body, /id="imageTimeoutInput" name="imageTimeoutMs" type="number" min="1" step="1"/);
 
@@ -24,11 +26,18 @@ test('serves the local UI shell and static assets', async () => {
     assert.equal(css.status, 200);
     assert.match(css.contentType, /text\/css/);
     assert.match(css.body, /task-shell/);
+    assert.match(css.body, /language-switch/);
 
     const js = await fetchText(`${baseUrl}/app.js`);
     assert.equal(js.status, 200);
     assert.match(js.contentType, /javascript/);
     assert.match(js.body, /archiveForm/);
+    assert.match(js.body, /applyLanguage/);
+
+    const i18n = await fetchText(`${baseUrl}/i18n.js`);
+    assert.equal(i18n.status, 200);
+    assert.match(i18n.contentType, /javascript/);
+    assert.match(i18n.body, /开始归档/);
   } finally {
     await close(server);
     await rm(tmp, { recursive: true, force: true });

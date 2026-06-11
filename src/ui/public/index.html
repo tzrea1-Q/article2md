@@ -10,38 +10,44 @@
     <main class="task-shell">
       <header class="topbar">
         <div>
-          <p class="eyebrow">Local console</p>
+          <p class="eyebrow" data-i18n="app.eyebrow">Local console</p>
           <h1>article2md</h1>
         </div>
-        <div class="server-pill" id="serverStatus">Loading</div>
+        <div class="topbar-actions">
+          <div class="language-switch" id="languageSwitch" data-i18n-aria-label="language.label" aria-label="Language">
+            <button class="language-button active" type="button" data-language="en" aria-pressed="true">EN</button>
+            <button class="language-button" type="button" data-language="zh-CN" aria-pressed="false">中文</button>
+          </div>
+          <div class="server-pill" id="serverStatus" data-i18n="app.loading">Loading</div>
+        </div>
       </header>
 
       <section class="workspace">
         <form class="tool-panel" id="archiveForm">
           <div class="panel-header">
             <div>
-              <h2>Archive</h2>
+              <h2 data-i18n="archive.title">Archive</h2>
               <p id="outputHint">Output directory</p>
             </div>
-            <div class="mode-toggle" role="tablist" aria-label="Archive mode">
-              <button class="mode-button active" type="button" data-mode="single" aria-selected="true">Single</button>
-              <button class="mode-button" type="button" data-mode="batch" aria-selected="false">Batch</button>
+            <div class="mode-toggle" role="tablist" data-i18n-aria-label="archive.modeLabel" aria-label="Archive mode">
+              <button class="mode-button active" type="button" data-mode="single" aria-selected="true" data-i18n="archive.single">Single</button>
+              <button class="mode-button" type="button" data-mode="batch" aria-selected="false" data-i18n="archive.batch">Batch</button>
             </div>
           </div>
 
           <div class="field-stack">
             <label class="field" id="singleField">
-              <span>URL</span>
+              <span data-i18n="archive.url">URL</span>
               <input id="urlInput" name="url" type="text" placeholder="https://example.com/article">
             </label>
 
             <label class="field hidden" id="batchField">
-              <span>URLs</span>
+              <span data-i18n="archive.urls">URLs</span>
               <textarea id="urlsInput" name="urls" rows="9" spellcheck="false" placeholder="https://example.com/one&#10;https://example.com/two"></textarea>
             </label>
 
             <label class="field">
-              <span>Output</span>
+              <span data-i18n="archive.output">Output</span>
               <input id="outInput" name="out" type="text" autocomplete="off">
             </label>
           </div>
@@ -49,47 +55,47 @@
           <div class="option-grid">
             <label class="check-row">
               <input id="skipExistingInput" name="skipExisting" type="checkbox">
-              <span>Skip existing</span>
+              <span data-i18n="archive.skipExisting">Skip existing</span>
             </label>
             <label class="check-row">
               <input id="dryRunInput" name="dryRun" type="checkbox">
-              <span>Dry run</span>
+              <span data-i18n="archive.dryRun">Dry run</span>
             </label>
             <label class="check-row">
               <input id="forceInput" name="force" type="checkbox">
-              <span>Force overwrite</span>
+              <span data-i18n="archive.force">Force overwrite</span>
             </label>
           </div>
 
           <div class="number-grid">
             <label class="field compact">
-              <span>Image retries</span>
+              <span data-i18n="archive.imageRetries">Image retries</span>
               <input id="imageRetriesInput" name="imageRetries" type="number" min="0" step="1">
             </label>
             <label class="field compact">
-              <span>Image timeout ms</span>
+              <span data-i18n="archive.imageTimeout">Image timeout ms</span>
               <input id="imageTimeoutInput" name="imageTimeoutMs" type="number" min="1" step="1">
             </label>
           </div>
 
           <div class="actions">
-            <button class="primary-button" id="submitButton" type="submit">Archive</button>
-            <button class="secondary-button" id="resetButton" type="button">Reset</button>
+            <button class="primary-button" id="submitButton" type="submit" data-i18n="archive.submit">Archive</button>
+            <button class="secondary-button" id="resetButton" type="button" data-i18n="archive.reset">Reset</button>
           </div>
         </form>
 
         <aside class="result-panel" aria-live="polite">
           <div class="panel-header">
             <div>
-              <h2>Result</h2>
-              <p id="resultSummary">Ready</p>
+              <h2 data-i18n="status.result">Result</h2>
+              <p id="resultSummary" data-i18n="status.ready">Ready</p>
             </div>
-            <div class="status-badge idle" id="statusBadge">Idle</div>
+            <div class="status-badge idle" id="statusBadge" data-i18n="status.idle">Idle</div>
           </div>
           <div class="result-body empty" id="resultBody">
             <div class="empty-state">
-              <strong>No run yet</strong>
-              <span>Results will appear here.</span>
+              <strong data-i18n="empty.title">No run yet</strong>
+              <span data-i18n="empty.body">Results will appear here.</span>
             </div>
           </div>
         </aside>

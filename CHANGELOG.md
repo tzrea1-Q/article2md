@@ -8,6 +8,8 @@ The format follows the spirit of Keep a Changelog, and this project uses semanti
 
 ### Added
 
+- English/Simplified Chinese README language links and a full `README.zh-CN.md`.
+- Local UI language switching with browser-language defaults and persisted user preference.
 - CLI for saving one public article to Markdown.
 - Batch mode for URL lists.
 - Local UI for single and batch archive jobs.

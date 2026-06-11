@@ -1,5 +1,7 @@
 # article2md
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 Archive public articles as semantic Markdown with local images.
 
 ## What It Does

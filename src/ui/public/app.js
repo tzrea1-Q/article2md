@@ -1,7 +1,24 @@
+import {
+  LANGUAGE_STORAGE_KEY,
+  chooseInitialLanguage,
+  getMessage,
+  normalizeLanguage
+} from './i18n.js';
+
 const state = {
   mode: 'single',
   config: null,
-  running: false
+  running: false,
+  language: 'en',
+  serverStatusKey: 'app.loading',
+  status: {
+    kind: 'idle',
+    labelKey: 'status.idle',
+    summaryKey: 'status.ready'
+  },
+  lastView: {
+    type: 'empty'
+  }
 };
 
 const archiveForm = document.querySelector('#archiveForm');
@@ -22,9 +39,24 @@ const dryRunInput = document.querySelector('#dryRunInput');
 const forceInput = document.querySelector('#forceInput');
 const imageRetriesInput = document.querySelector('#imageRetriesInput');
 const imageTimeoutInput = document.querySelector('#imageTimeoutInput');
+const languageButtons = document.querySelectorAll('.language-button');
+
+state.language = chooseInitialLanguage({
+  storedLanguage: readStoredLanguage(),
+  navigatorLanguages: getNavigatorLanguages()
+});
+applyLanguage(state.language);
 
 for (const button of document.querySelectorAll('.mode-button')) {
   button.addEventListener('click', () => setMode(button.dataset.mode));
+}
+
+for (const button of languageButtons) {
+  button.addEventListener('click', () => {
+    const language = normalizeLanguage(button.dataset.language);
+    saveStoredLanguage(language);
+    applyLanguage(language);
+  });
 }
 
 archiveForm.addEventListener('submit', async (event) => {
@@ -34,7 +66,10 @@ archiveForm.addEventListener('submit', async (event) => {
   }
 
   setRunning(true);
-  setStatus('running', 'Running', 'Archive in progress');
+  setStatus('running', {
+    labelKey: 'archive.running',
+    summaryKey: 'archive.inProgress'
+  });
 
   try {
     const response = await fetch('/api/archive', {
@@ -45,14 +80,20 @@ archiveForm.addEventListener('submit', async (event) => {
     const body = await response.json();
 
     if (!response.ok || !body.ok) {
-      throw new Error(body.error || 'Archive failed.');
+      throw new Error(body.error || t('archive.errorDefault'));
     }
 
-    renderResult(body);
+    showResult(body);
   } catch (error) {
-    setStatus('failed', 'Failed', 'Request failed');
-    resultBody.className = 'result-body';
-    resultBody.innerHTML = renderError(error.message);
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'archive.requestFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
   } finally {
     setRunning(false);
   }
@@ -62,9 +103,14 @@ resetButton.addEventListener('click', () => {
   archiveForm.reset();
   hydrateDefaults(state.config);
   setMode('single');
-  setStatus('idle', 'Idle', 'Ready');
-  resultBody.className = 'result-body empty';
-  resultBody.innerHTML = '<div class="empty-state"><strong>No run yet</strong><span>Results will appear here.</span></div>';
+  setStatus('idle', {
+    labelKey: 'status.idle',
+    summaryKey: 'status.ready'
+  });
+  state.lastView = {
+    type: 'empty'
+  };
+  renderCurrentView();
 });
 
 skipExistingInput.addEventListener('change', () => {
@@ -90,12 +136,20 @@ async function boot() {
     }
     state.config = body;
     hydrateDefaults(body);
-    serverStatus.textContent = 'Local';
+    state.serverStatusKey = 'app.local';
+    updateServerStatus();
   } catch (error) {
-    serverStatus.textContent = 'Config error';
-    setStatus('failed', 'Failed', 'Config error');
-    resultBody.className = 'result-body';
-    resultBody.innerHTML = renderError(error.message);
+    state.serverStatusKey = 'app.configError';
+    updateServerStatus();
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'app.configError'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
   }
 }
 
@@ -149,13 +203,41 @@ function readPayload() {
 function setRunning(running) {
   state.running = running;
   submitButton.disabled = running;
-  submitButton.textContent = running ? 'Running' : 'Archive';
+  updateSubmitButton();
 }
 
-function setStatus(kind, label, summary) {
+function setStatus(kind, status) {
   statusBadge.className = `status-badge ${kind}`;
-  statusBadge.textContent = label;
-  resultSummary.textContent = summary;
+  state.status = {
+    kind,
+    ...status
+  };
+  updateStatus();
+}
+
+function showResult(body) {
+  state.lastView = {
+    type: 'result',
+    body
+  };
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (state.lastView.type === 'empty') {
+    resultBody.className = 'result-body empty';
+    resultBody.innerHTML = renderEmpty();
+    return;
+  }
+
+  resultBody.className = 'result-body';
+
+  if (state.lastView.type === 'error') {
+    resultBody.innerHTML = renderError(state.lastView.message);
+    return;
+  }
+
+  renderResult(state.lastView.body);
 }
 
 function renderResult(body) {
@@ -164,7 +246,10 @@ function renderResult(body) {
   if (body.mode === 'batch') {
     const failed = body.result.summary.failed > 0;
     const warning = failed || body.result.summary.dryRun > 0;
-    setStatus(warning ? 'warning' : 'success', warning ? 'Review' : 'Done', formatBatchSummary(body.result.summary));
+    setStatus(warning ? 'warning' : 'success', {
+      labelKey: warning ? 'archive.review' : 'archive.done',
+      summaryText: formatBatchSummary(body.result.summary)
+    });
     resultBody.innerHTML = renderBatch(body.result);
     return;
   }
@@ -172,7 +257,10 @@ function renderResult(body) {
   const result = body.result;
   const hasWarnings = Array.isArray(result.warnings) && result.warnings.length > 0;
   const kind = result.status === 'success' && !hasWarnings ? 'success' : 'warning';
-  setStatus(kind, result.status, result.title || result.articleDir || 'Archive result');
+  setStatus(kind, {
+    labelKey: statusKeyFor(result.status),
+    summaryText: result.title || result.articleDir || t('archive.resultFallback')
+  });
   resultBody.innerHTML = renderSingle(result);
 }
 
@@ -182,10 +270,10 @@ function renderSingle(result) {
       <strong>${escapeHtml(result.title || result.status)}</strong>
       <p>${escapeHtml(result.articleDir || '')}</p>
       <div class="run-meta">
-        ${result.quality ? `<span>Quality: ${escapeHtml(result.quality)}</span>` : ''}
-        ${result.source?.id ? `<span>Source: ${escapeHtml(result.source.id)}</span>` : ''}
-        ${result.markdownPath ? `<span>Markdown: ${escapeHtml(result.markdownPath)}</span>` : ''}
-        ${result.manifestPath ? `<span>Manifest: ${escapeHtml(result.manifestPath)}</span>` : ''}
+        ${result.quality ? `<span>${escapeHtml(t('result.quality'))}: ${escapeHtml(result.quality)}</span>` : ''}
+        ${result.source?.id ? `<span>${escapeHtml(t('result.source'))}: ${escapeHtml(result.source.id)}</span>` : ''}
+        ${result.markdownPath ? `<span>${escapeHtml(t('result.markdown'))}: ${escapeHtml(result.markdownPath)}</span>` : ''}
+        ${result.manifestPath ? `<span>${escapeHtml(t('result.manifest'))}: ${escapeHtml(result.manifestPath)}</span>` : ''}
       </div>
       ${renderWarnings(result.warnings)}
     </article>
@@ -196,16 +284,16 @@ function renderBatch(result) {
   const summary = result.summary;
   return `
     <div class="batch-summary">
-      ${renderMetric('Total', summary.total)}
-      ${renderMetric('Saved', summary.success)}
-      ${renderMetric('Skipped', summary.skipped)}
-      ${renderMetric('Dry run', summary.dryRun)}
-      ${renderMetric('Failed', summary.failed)}
+      ${renderMetric(t('result.total'), summary.total)}
+      ${renderMetric(t('result.saved'), summary.success)}
+      ${renderMetric(t('result.skipped'), summary.skipped)}
+      ${renderMetric(t('result.dryRun'), summary.dryRun)}
+      ${renderMetric(t('result.failed'), summary.failed)}
     </div>
-    ${result.reportPath ? `<article class="run-card"><strong>Report</strong><p>${escapeHtml(result.reportPath)}</p></article>` : ''}
+    ${result.reportPath ? `<article class="run-card"><strong>${escapeHtml(t('result.report'))}</strong><p>${escapeHtml(result.reportPath)}</p></article>` : ''}
     ${result.items.map((item) => `
       <article class="run-card">
-        <strong>${escapeHtml(item.status)}: ${escapeHtml(item.url)}</strong>
+        <strong>${escapeHtml(t(statusKeyFor(item.status)))}: ${escapeHtml(item.url)}</strong>
         <p>${escapeHtml(item.articleDir || item.error || '')}</p>
       </article>
     `).join('')}
@@ -227,14 +315,97 @@ function renderWarnings(warnings = []) {
 function renderError(message) {
   return `
     <article class="run-card">
-      <strong>Error</strong>
+      <strong>${escapeHtml(t('result.error'))}</strong>
       <p>${escapeHtml(message)}</p>
     </article>
   `;
 }
 
 function formatBatchSummary(summary) {
+  if (state.language === 'zh-CN') {
+    return `${summary.total} ${t('result.total')}，${summary.success} ${t('result.saved')}，${summary.failed} ${t('result.failed')}`;
+  }
+
   return `${summary.total} total, ${summary.success} saved, ${summary.failed} failed`;
+}
+
+export function applyLanguage(language) {
+  state.language = normalizeLanguage(language);
+  document.documentElement.lang = state.language;
+
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+
+  for (const element of document.querySelectorAll('[data-i18n-aria-label]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
+  }
+
+  for (const button of languageButtons) {
+    const active = normalizeLanguage(button.dataset.language) === state.language;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  if (!state.config) {
+    outputHint.textContent = t('archive.outputHint');
+  }
+
+  updateServerStatus();
+  updateStatus();
+  updateSubmitButton();
+  renderCurrentView();
+}
+
+function updateServerStatus() {
+  serverStatus.textContent = t(state.serverStatusKey);
+}
+
+function updateStatus() {
+  statusBadge.className = `status-badge ${state.status.kind}`;
+  statusBadge.textContent = state.status.labelText ?? t(state.status.labelKey);
+  resultSummary.textContent = state.status.summaryText ?? t(state.status.summaryKey);
+}
+
+function updateSubmitButton() {
+  submitButton.textContent = state.running ? t('archive.running') : t('archive.submit');
+}
+
+function renderEmpty() {
+  return `
+    <div class="empty-state">
+      <strong>${escapeHtml(t('empty.title'))}</strong>
+      <span>${escapeHtml(t('empty.body'))}</span>
+    </div>
+  `;
+}
+
+function statusKeyFor(status) {
+  return `result.status.${status}`;
+}
+
+function t(key) {
+  return getMessage(state.language, key);
+}
+
+function readStoredLanguage() {
+  try {
+    return window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredLanguage(language) {
+  try {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Local storage may be disabled; language switching still works for this session.
+  }
+}
+
+function getNavigatorLanguages() {
+  return navigator.languages?.length ? navigator.languages : [navigator.language];
 }
 
 function escapeHtml(value) {

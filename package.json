@@ -17,6 +17,7 @@
   "files": [
     "src",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE",
     "CHANGELOG.md",
     "article2md.config.example.json"
