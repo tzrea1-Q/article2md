@@ -1,0 +1,140 @@
+import { DEFAULT_CONFIG, normalizeConfig } from '../config.js';
+
+export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
+  const [command, target, ...rest] = argv;
+
+  if (!command || command === '--help' || command === '-h') {
+    return { command: 'help' };
+  }
+
+  if (command === 'ui') {
+    return parseUiCommand([target, ...rest].filter((arg) => arg !== undefined));
+  }
+
+  if (command !== 'save' && command !== 'batch') {
+    throw new Error(`Unknown command: ${command}`);
+  }
+
+  if (!target) {
+    throw new Error(command === 'save'
+      ? 'Usage: article2md save <url> --out <directory>'
+      : 'Usage: article2md batch <url-file> --out <directory>');
+  }
+
+  const options = parseSharedOptions(rest, defaults);
+
+  return {
+    command,
+    ...(command === 'save' ? { url: target } : { file: target }),
+    out: options.out,
+    force: options.force,
+    skipExisting: options.skipExisting,
+    dryRun: options.dryRun,
+    imageRetries: options.imageRetries,
+    imageTimeoutMs: options.imageTimeoutMs
+  };
+}
+
+function parseUiCommand(args) {
+  const options = {
+    command: 'ui',
+    port: 4312
+  };
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+
+    if (arg === '--port') {
+      options.port = parsePositiveInteger(requireValue(args, index, arg), arg);
+      index += 1;
+      continue;
+    }
+
+    throw new Error(`Unknown option: ${arg}`);
+  }
+
+  return options;
+}
+
+function parseSharedOptions(args, defaults) {
+  const options = normalizeConfig(defaults);
+  let sawForce = false;
+  let sawSkipExisting = false;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+
+    if (arg === '--out' || arg === '-o') {
+      options.out = requireValue(args, index, arg);
+      index += 1;
+      continue;
+    }
+
+    if (arg === '--force') {
+      sawForce = true;
+      options.force = true;
+      options.skipExisting = false;
+      continue;
+    }
+
+    if (arg === '--skip-existing') {
+      sawSkipExisting = true;
+      options.skipExisting = true;
+      options.force = false;
+      continue;
+    }
+
+    if (arg === '--dry-run') {
+      options.dryRun = true;
+      continue;
+    }
+
+    if (arg === '--image-retries') {
+      options.imageRetries = parseNonNegativeInteger(requireValue(args, index, arg), arg);
+      index += 1;
+      continue;
+    }
+
+    if (arg === '--image-timeout-ms') {
+      options.imageTimeoutMs = parsePositiveInteger(requireValue(args, index, arg), arg);
+      index += 1;
+      continue;
+    }
+
+    throw new Error(`Unknown option: ${arg}`);
+  }
+
+  if (sawForce && sawSkipExisting) {
+    throw new Error('Cannot use --force and --skip-existing together.');
+  }
+
+  return options;
+}
+
+function requireValue(args, index, optionName) {
+  const value = args[index + 1];
+
+  if (!value || value.startsWith('--')) {
+    throw new Error(`Missing value for ${optionName}`);
+  }
+
+  return value;
+}
+
+function parseNonNegativeInteger(value, optionName) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new Error(`${optionName} must be a non-negative integer.`);
+  }
+
+  return parsed;
+}
+
+function parsePositiveInteger(value, optionName) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${optionName} must be a positive integer.`);
+  }
+
+  return parsed;
+}

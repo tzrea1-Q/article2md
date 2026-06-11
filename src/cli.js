@@ -1,0 +1,147 @@
+import path from 'node:path';
+import { saveArticle as defaultSaveArticle } from './archive/save.js';
+import { runBatch as defaultRunBatch } from './batch.js';
+import { startUiServer as defaultStartUiServer } from './ui/server.js';
+import { loadConfig } from './config.js';
+import { parseCliArgs } from './cli/args.js';
+import { createProgressReporter, formatCliError } from './cli/progress.js';
+
+export async function runCli(argv = process.argv.slice(2), {
+  cwd = process.cwd(),
+  write = console.log,
+  saveArticle = defaultSaveArticle,
+  runBatch = defaultRunBatch,
+  startUiServer = defaultStartUiServer
+} = {}) {
+  const firstArg = argv[0];
+
+  if (!firstArg || firstArg === '--help' || firstArg === '-h') {
+    printHelp(write);
+    return 0;
+  }
+
+  try {
+    const config = await loadConfig(cwd);
+    const command = parseCliArgs(argv, config);
+
+    if (command.command === 'help') {
+      printHelp(write);
+      return 0;
+    }
+
+    const reporter = createProgressReporter(write);
+
+    if (command.command === 'ui') {
+      const result = await startUiServer({
+        cwd,
+        port: command.port
+      });
+
+      write(`article2md UI: ${result.url}`);
+      write('Press Ctrl+C to stop.');
+
+      if (startUiServer === defaultStartUiServer) {
+        await waitForShutdown(result.server);
+      }
+
+      return 0;
+    }
+
+    const outDir = path.resolve(cwd, command.out);
+
+    if (command.command === 'batch') {
+      const result = await runBatch({
+        listPath: path.resolve(cwd, command.file),
+        outDir,
+        force: command.force,
+        skipExisting: command.skipExisting,
+        dryRun: command.dryRun,
+        imageRetries: command.imageRetries,
+        imageTimeoutMs: command.imageTimeoutMs,
+        onProgress: (event) => reportBatchProgress(event, write)
+      });
+
+      write(formatBatchSummary(result));
+      write(`Report: ${result.reportPath}`);
+      return 0;
+    }
+
+    const result = await saveArticle({
+      url: command.url,
+      outDir,
+      force: command.force,
+      skipExisting: command.skipExisting,
+      dryRun: command.dryRun,
+      imageRetries: command.imageRetries,
+      imageTimeoutMs: command.imageTimeoutMs,
+      onProgress: (current, total, label) => reporter.step(current, total, label)
+    });
+
+    reporter.done(result);
+
+    return 0;
+  } catch (error) {
+    throw new Error(formatCliError(error));
+  }
+}
+
+function waitForShutdown(server) {
+  return new Promise((resolve) => {
+    const shutdown = () => {
+      server.close(() => resolve());
+    };
+
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  });
+}
+
+function reportBatchProgress(event, write) {
+  if (event.type === 'item-start') {
+    write(`[${event.index}/${event.total}] ${event.url}`);
+    return;
+  }
+
+  if (event.type === 'item-done') {
+    write(`${event.item.status}: ${event.item.url}`);
+
+    if (event.item.status === 'failed') {
+      write(`  ${event.item.error}`);
+    }
+  }
+}
+
+function formatBatchSummary(result) {
+  const { summary } = result;
+  return [
+    `Batch complete: ${summary.total} total`,
+    `${summary.success} saved`,
+    `${summary.skipped} skipped`,
+    `${summary.dryRun} dry-run`,
+    `${summary.failed} failed`
+  ].join(', ');
+}
+
+function printHelp(write) {
+  write(`article2md
+
+Usage:
+  article2md save <url> [options]
+  article2md batch <url-file> [options]
+  article2md ui [--port <port>]
+
+Options:
+  -o, --out <directory>          Output directory. Defaults to "articles".
+  --force                       Overwrite an existing article directory.
+  --skip-existing               Skip when the article directory already exists.
+  --dry-run                     Show the planned output path without writing files.
+  --image-retries <count>       Retry failed image downloads. Defaults to 1.
+  --image-timeout-ms <ms>       Image download timeout. Defaults to 15000.
+  --port <port>                 UI server port. Defaults to 4312.
+
+Example:
+  article2md save "https://www.anthropic.com/research/building-effective-agents" --out "E:\\LLMwiki\\articles"
+  article2md batch ".\\urls.txt" --out "E:\\LLMwiki\\articles" --skip-existing
+  article2md ui --port 4312
+`);
+}

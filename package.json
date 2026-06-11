@@ -1,0 +1,40 @@
+{
+  "name": "article2md",
+  "version": "0.1.0",
+  "description": "Archive public articles as semantic Markdown with local images.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "article",
+    "archive",
+    "markdown",
+    "playwright",
+    "ai"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "article2md.config.example.json"
+  ],
+  "bin": {
+    "article2md": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node ./src/index.js ui",
+    "ui": "node ./src/index.js ui"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "jsdom": "^26.1.0",
+    "pinyin-pro": "^3.28.1",
+    "playwright": "^1.53.0",
+    "turndown": "^7.2.0",
+    "turndown-plugin-gfm": "^1.0.2"
+  }
+}

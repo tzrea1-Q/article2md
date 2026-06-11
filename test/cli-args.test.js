@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { parseCliArgs } from '../src/cli/args.js';
+import { loadConfig } from '../src/config.js';
+
+test('parses save command with defaults', () => {
+  assert.deepEqual(
+    parseCliArgs(['save', 'https://example.com/article']),
+    {
+      command: 'save',
+      url: 'https://example.com/article',
+      out: 'articles',
+      force: false,
+      skipExisting: false,
+      dryRun: false,
+      imageRetries: 1,
+      imageTimeoutMs: 15000
+    }
+  );
+});
+
+test('parses save command options', () => {
+  assert.deepEqual(
+    parseCliArgs([
+      'save',
+      'https://example.com/article',
+      '--out',
+      'E:\\LLMwiki\\articles',
+      '--force',
+      '--dry-run',
+      '--image-retries',
+      '2',
+      '--image-timeout-ms',
+      '5000'
+    ]),
+    {
+      command: 'save',
+      url: 'https://example.com/article',
+      out: 'E:\\LLMwiki\\articles',
+      force: true,
+      skipExisting: false,
+      dryRun: true,
+      imageRetries: 2,
+      imageTimeoutMs: 5000
+    }
+  );
+});
+
+test('parses batch command with shared options', () => {
+  assert.deepEqual(
+    parseCliArgs(['batch', 'urls.txt', '--out', 'E:\\LLMwiki\\articles', '--skip-existing']),
+    {
+      command: 'batch',
+      file: 'urls.txt',
+      out: 'E:\\LLMwiki\\articles',
+      force: false,
+      skipExisting: true,
+      dryRun: false,
+      imageRetries: 1,
+      imageTimeoutMs: 15000
+    }
+  );
+});
+
+test('parses ui command with port option', () => {
+  assert.deepEqual(
+    parseCliArgs(['ui', '--port', '4312']),
+    {
+      command: 'ui',
+      port: 4312
+    }
+  );
+});
+
+test('rejects force and skip-existing together', () => {
+  assert.throws(
+    () => parseCliArgs(['save', 'https://example.com/article', '--force', '--skip-existing']),
+    /Cannot use --force and --skip-existing together/
+  );
+});
+
+test('loads default config when no file exists', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-config-'));
+  try {
+    assert.deepEqual(await loadConfig(tmp), {
+      out: 'articles',
+      force: false,
+      skipExisting: false,
+      dryRun: false,
+      imageRetries: 1,
+      imageTimeoutMs: 15000
+    });
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('loads article2md config and ignores unknown keys', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-config-'));
+  try {
+    await writeFile(
+      path.join(tmp, 'article2md.config.json'),
+      JSON.stringify({
+        out: 'E:\\LLMwiki\\articles',
+        skipExisting: true,
+        imageRetries: 3,
+        unknown: 'ignored'
+      }),
+      'utf8'
+    );
+
+    assert.deepEqual(await loadConfig(tmp), {
+      out: 'E:\\LLMwiki\\articles',
+      force: false,
+      skipExisting: true,
+      dryRun: false,
+      imageRetries: 3,
+      imageTimeoutMs: 15000
+    });
+
+    const raw = await readFile(path.join(tmp, 'article2md.config.json'), 'utf8');
+    assert.match(raw, /unknown/);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});

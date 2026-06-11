@@ -1,0 +1,99 @@
+import { adapter as anthropic } from './adapters/anthropic.js';
+import { adapter as openai } from './adapters/openai.js';
+import { adapter as huggingface } from './adapters/huggingface.js';
+import { adapter as lilianWeng } from './adapters/lilian-weng.js';
+import { adapter as simonWillison } from './adapters/simon-willison.js';
+
+const ADAPTERS = [
+  anthropic,
+  openai,
+  huggingface,
+  lilianWeng,
+  simonWillison
+];
+
+const COMMON_REMOVE_SELECTORS = [
+  'script',
+  'style',
+  'noscript',
+  'iframe',
+  'form'
+];
+
+export function getAdapterIds() {
+  return ADAPTERS.map((adapter) => adapter.id);
+}
+
+export function getAdapter(sourceId) {
+  return ADAPTERS.find((adapter) => adapter.id === sourceId) ?? null;
+}
+
+export function applyAdapter(document, adapter) {
+  if (!adapter) {
+    return unmatched(null);
+  }
+
+  const sourceElement = firstMatch(document, adapter.articleSelectors);
+  if (!sourceElement) {
+    return unmatched(adapter);
+  }
+
+  const element = sourceElement.cloneNode(true);
+  removeNoise(element, [...COMMON_REMOVE_SELECTORS, ...adapter.removeSelectors]);
+
+  return {
+    adapter,
+    matched: true,
+    element,
+    title: textFromSelector(element, document, adapter.metadataSelectors?.title),
+    byline: textFromSelector(element, document, adapter.metadataSelectors?.byline),
+    date: textFromSelector(element, document, adapter.metadataSelectors?.date),
+    contentHtml: element.outerHTML,
+    textLength: cleanText(element.textContent).length
+  };
+}
+
+function firstMatch(document, selectors = []) {
+  for (const selector of selectors) {
+    const element = document.querySelector(selector);
+    if (element) {
+      return element;
+    }
+  }
+
+  return null;
+}
+
+function removeNoise(element, selectors) {
+  for (const selector of selectors) {
+    element.querySelectorAll(selector).forEach((node) => node.remove());
+  }
+}
+
+function textFromSelector(element, document, selector) {
+  if (!selector) {
+    return '';
+  }
+
+  return cleanText(
+    element.querySelector(selector)?.textContent
+      ?? document.querySelector(selector)?.textContent
+  );
+}
+
+function cleanText(value = '') {
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function unmatched(adapter) {
+  return {
+    adapter,
+    matched: false,
+    element: null,
+    title: '',
+    byline: '',
+    date: '',
+    contentHtml: '',
+    textLength: 0
+  };
+}
