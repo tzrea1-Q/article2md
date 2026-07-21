@@ -81,6 +81,44 @@ test('localizeImages forwards Referer via injected fetchBinary', async () => {
   assert.equal(capturedHeaders.Referer, 'https://mp.weixin.qq.com/');
 });
 
+test('localizeImages filters cookies per image URL', async () => {
+  const dom = new JSDOM(`
+    <article>
+      <img src="https://cdn.example.com/a.jpg" alt="A">
+      <img src="https://other.example.org/b.jpg" alt="B">
+    </article>
+  `, {
+    url: 'https://mp.weixin.qq.com/s/x'
+  });
+  const captured = [];
+
+  await localizeImages({
+    document: dom.window.document,
+    pageUrl: 'https://mp.weixin.qq.com/s/x',
+    assetsDir: 'assets-out',
+    headers: { Referer: 'https://mp.weixin.qq.com/' },
+    storageState: {
+      cookies: [
+        { name: 'cdn', value: '1', domain: 'cdn.example.com', path: '/' },
+        { name: 'other', value: '2', domain: 'other.example.org', path: '/' },
+        { name: 'skip', value: '3', domain: 'unrelated.com', path: '/' }
+      ],
+      origins: []
+    },
+    fetchBinary: async (url, headers) => {
+      captured.push({ url, cookie: headers.Cookie ?? '' });
+      return { bytes: Buffer.from('x'), contentType: 'image/jpeg' };
+    },
+    writeFile: async () => {}
+  });
+
+  assert.equal(captured.length, 2);
+  assert.match(captured[0].cookie, /cdn=1/);
+  assert.doesNotMatch(captured[0].cookie, /other=2/);
+  assert.match(captured[1].cookie, /other=2/);
+  assert.doesNotMatch(captured[1].cookie, /cdn=1/);
+});
+
 test('saveArticle forwards Referer and Cookie to image fetch', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-save-auth-'));
   const sessionsRoot = await mkdtemp(path.join(os.tmpdir(), 'article2md-sessions-'));
@@ -102,7 +140,10 @@ test('saveArticle forwards Referer and Cookie to image fetch', async () => {
 
   try {
     await writeStorageState('weixin', {
-      cookies: [{ name: 'wx_sid', value: 'abc123' }],
+      cookies: [
+        { name: 'wx_sid', value: 'abc123', domain: 'cdn.example.com', path: '/' },
+        { name: 'other', value: 'nope', domain: 'other.com', path: '/' }
+      ],
       origins: []
     });
 
@@ -124,6 +165,7 @@ test('saveArticle forwards Referer and Cookie to image fetch', async () => {
 
     assert.equal(capturedHeaders.Referer, 'https://mp.weixin.qq.com/');
     assert.match(capturedHeaders.Cookie, /wx_sid=abc123/);
+    assert.doesNotMatch(capturedHeaders.Cookie ?? '', /other=nope/);
   } finally {
     if (previousSessionsDir === undefined) delete process.env.ARTICLE2MD_SESSIONS_DIR;
     else process.env.ARTICLE2MD_SESSIONS_DIR = previousSessionsDir;

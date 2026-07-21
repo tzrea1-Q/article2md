@@ -12,6 +12,8 @@ import { loadConfig } from '../config.js';
 const AUTH_PROFILES = new Set(['zhihu', 'weixin', 'all']);
 const LOGIN_PROFILES = new Set(['zhihu', 'weixin']);
 
+const pendingAuthConfirms = new Map();
+
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -104,6 +106,11 @@ async function handleRequest({
     return;
   }
 
+  if (request.method === 'POST' && url.pathname === '/api/auth/login/confirm') {
+    await handleAuthLoginConfirmRequest({ request, response });
+    return;
+  }
+
   if (request.method === 'POST' && url.pathname === '/api/auth/logout') {
     await handleAuthLogoutRequest({ request, response, deleteStorageState });
     return;
@@ -135,14 +142,63 @@ async function handleAuthLoginRequest({ request, response, runAuthLogin }) {
   }
 
   try {
-    await runAuthLogin(payload.profile);
+    await runAuthLogin(payload.profile, {
+      confirm: () => waitForAuthConfirm(payload.profile)
+    });
     writeJson(response, 200, { ok: true });
   } catch (error) {
     writeJson(response, 500, {
       ok: false,
       error: error?.message ?? String(error)
     });
+  } finally {
+    pendingAuthConfirms.delete(payload.profile);
   }
+}
+
+async function handleAuthLoginConfirmRequest({ request, response }) {
+  let payload;
+
+  try {
+    payload = await readJsonBody(request);
+    validateAuthLoginPayload(payload);
+  } catch (error) {
+    writeJson(response, 400, {
+      ok: false,
+      error: error?.message ?? String(error)
+    });
+    return;
+  }
+
+  try {
+    confirmAuthLogin(payload.profile);
+    writeJson(response, 200, { ok: true });
+  } catch (error) {
+    writeJson(response, 400, {
+      ok: false,
+      error: error?.message ?? String(error)
+    });
+  }
+}
+
+function waitForAuthConfirm(profile) {
+  return new Promise((resolve, reject) => {
+    const existing = pendingAuthConfirms.get(profile);
+    if (existing?.reject) {
+      existing.reject(new Error('Login replaced by a new attempt.'));
+    }
+
+    pendingAuthConfirms.set(profile, { resolve, reject });
+  });
+}
+
+function confirmAuthLogin(profile) {
+  const pending = pendingAuthConfirms.get(profile);
+  if (!pending) {
+    throw new Error('No pending login for this profile.');
+  }
+
+  pending.resolve();
 }
 
 async function handleAuthLogoutRequest({ request, response, deleteStorageState }) {

@@ -10,8 +10,7 @@ import { renderPage as defaultRenderPage } from '../browser/render.js';
 import { detectLoginWall, detectWeixinExpired } from '../browser/login-wall.js';
 import {
   resolveAuthProfile,
-  readStorageState,
-  cookieHeaderFromStorageState
+  readStorageState
 } from '../browser/session.js';
 import { evaluateArchiveQuality } from '../quality/checks.js';
 import { writeDiagnostics } from './diagnostics.js';
@@ -105,13 +104,18 @@ export async function saveArticle({
   const sourceLinkCount = articleDom.window.document.querySelectorAll('a[href]').length;
   onProgress(3, 4, 'Downloading images');
   await mkdir(paths.assetsDir, { recursive: true });
-  const imageHeaders = await buildImageHeaders({ profile, finalUrl, usedSession: rendered.usedSession });
+  const { headers: imageHeaders, storageState } = await buildImageHeaders({
+    profile,
+    finalUrl,
+    usedSession: rendered.usedSession
+  });
   const imageResult = await localizeImages({
     document: articleDom.window.document,
     pageUrl: finalUrl,
     assetsDir: paths.assetsDir,
     fetchBinary,
     headers: imageHeaders,
+    storageState,
     imageRetries,
     imageTimeoutMs
   });
@@ -202,15 +206,12 @@ async function buildImageHeaders({ profile, finalUrl, usedSession }) {
     headers.Referer = finalUrl;
   }
 
+  let storageState = null;
   if (usedSession && profile) {
-    const state = await readStorageState(profile);
-    const cookie = cookieHeaderFromStorageState(state);
-    if (cookie) {
-      headers.Cookie = cookie;
-    }
+    storageState = await readStorageState(profile);
   }
 
-  return headers;
+  return { headers, storageState };
 }
 
 function assertSafeArticleDir({ outDir, articleDir }) {

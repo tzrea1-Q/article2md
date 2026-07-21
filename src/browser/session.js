@@ -106,12 +106,59 @@ export async function deleteStorageState(profileId) {
   await rm(path.join(getSessionsDir(), profileId), { recursive: true, force: true });
 }
 
-export function cookieHeaderFromStorageState(storageState) {
+export function cookieMatchesUrl(cookie, requestUrl) {
+  if (!cookie?.name || !requestUrl) {
+    return false;
+  }
+
+  let url;
+  try {
+    url = new URL(requestUrl);
+  } catch {
+    return false;
+  }
+
+  if (cookie.expires != null && cookie.expires !== -1) {
+    const nowSecs = Date.now() / 1000;
+    if (cookie.expires < nowSecs) {
+      return false;
+    }
+  }
+
+  const host = url.hostname.toLowerCase();
+  const domain = (cookie.domain ?? '').toLowerCase();
+  if (!domain) {
+    return false;
+  }
+
+  if (domain.startsWith('.')) {
+    const bare = domain.slice(1);
+    if (host !== bare && !host.endsWith(domain)) {
+      return false;
+    }
+  } else if (host !== domain) {
+    return false;
+  }
+
+  const cookiePath = cookie.path || '/';
+  const requestPath = url.pathname || '/';
+  if (!requestPath.startsWith(cookiePath)) {
+    return false;
+  }
+
+  return true;
+}
+
+export function cookieHeaderFromStorageState(storageState, requestUrl) {
   if (!storageState?.cookies?.length) {
     return '';
   }
 
-  return storageState.cookies
+  const cookies = requestUrl
+    ? storageState.cookies.filter((cookie) => cookieMatchesUrl(cookie, requestUrl))
+    : storageState.cookies;
+
+  return cookies
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join('; ');
 }

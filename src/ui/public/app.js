@@ -10,6 +10,7 @@ const state = {
   config: null,
   running: false,
   authBusy: false,
+  pendingLoginProfile: null,
   sessions: [],
   language: 'en',
   serverStatusKey: 'app.loading',
@@ -45,6 +46,7 @@ const languageButtons = document.querySelectorAll('.language-button');
 const authStatus = document.querySelector('#authStatus');
 const loginZhihuButton = document.querySelector('#loginZhihuButton');
 const loginWeixinButton = document.querySelector('#loginWeixinButton');
+const loginConfirmButton = document.querySelector('#loginConfirmButton');
 const logoutZhihuButton = document.querySelector('#logoutZhihuButton');
 const logoutWeixinButton = document.querySelector('#logoutWeixinButton');
 const logoutAllButton = document.querySelector('#logoutAllButton');
@@ -135,6 +137,7 @@ forceInput.addEventListener('change', () => {
 
 loginZhihuButton.addEventListener('click', () => runAuthAction('login', 'zhihu'));
 loginWeixinButton.addEventListener('click', () => runAuthAction('login', 'weixin'));
+loginConfirmButton.addEventListener('click', () => confirmPendingLogin());
 logoutZhihuButton.addEventListener('click', () => runAuthAction('logout', 'zhihu'));
 logoutWeixinButton.addEventListener('click', () => runAuthAction('logout', 'weixin'));
 logoutAllButton.addEventListener('click', () => runAuthAction('logout', 'all'));
@@ -354,6 +357,11 @@ async function runAuthAction(action, profile) {
     return;
   }
 
+  if (action === 'login') {
+    await runAuthLogin(profile);
+    return;
+  }
+
   state.authBusy = true;
   updateAuthButtons();
 
@@ -366,14 +374,14 @@ async function runAuthAction(action, profile) {
     const body = await response.json();
 
     if (!response.ok || !body.ok) {
-      throw new Error(body.error || t(action === 'login' ? 'auth.loginFailed' : 'auth.logoutFailed'));
+      throw new Error(body.error || t('auth.logoutFailed'));
     }
 
     await refreshAuthStatus();
   } catch (error) {
     setStatus('failed', {
       labelKey: 'archive.failed',
-      summaryKey: action === 'login' ? 'auth.loginFailed' : 'auth.logoutFailed'
+      summaryKey: 'auth.logoutFailed'
     });
     state.lastView = {
       type: 'error',
@@ -382,6 +390,82 @@ async function runAuthAction(action, profile) {
     renderCurrentView();
   } finally {
     state.authBusy = false;
+    updateAuthButtons();
+  }
+}
+
+async function runAuthLogin(profile) {
+  state.authBusy = true;
+  state.pendingLoginProfile = profile;
+  updateAuthButtons();
+  setStatus('running', {
+    labelKey: 'auth.loggingIn',
+    summaryKey: 'auth.loggingIn'
+  });
+
+  try {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile })
+    });
+    const body = await response.json();
+
+    if (!response.ok || !body.ok) {
+      throw new Error(body.error || t('auth.loginFailed'));
+    }
+
+    await refreshAuthStatus();
+    setStatus('success', {
+      labelKey: 'auth.present',
+      summaryKey: 'auth.present'
+    });
+  } catch (error) {
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'auth.loginFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
+  } finally {
+    state.pendingLoginProfile = null;
+    state.authBusy = false;
+    updateAuthButtons();
+  }
+}
+
+async function confirmPendingLogin() {
+  if (!state.pendingLoginProfile) {
+    return;
+  }
+
+  loginConfirmButton.disabled = true;
+
+  try {
+    const response = await fetch('/api/auth/login/confirm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile: state.pendingLoginProfile })
+    });
+    const body = await response.json();
+
+    if (!response.ok || !body.ok) {
+      throw new Error(body.error || t('auth.confirmFailed'));
+    }
+  } catch (error) {
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'auth.confirmFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
+  } finally {
     updateAuthButtons();
   }
 }
@@ -422,6 +506,8 @@ function updateAuthButtons() {
   logoutZhihuButton.disabled = disabled;
   logoutWeixinButton.disabled = disabled;
   logoutAllButton.disabled = disabled;
+  loginConfirmButton.classList.toggle('hidden', !state.pendingLoginProfile);
+  loginConfirmButton.disabled = !state.pendingLoginProfile;
 }
 
 function formatSavedAt(savedAt) {

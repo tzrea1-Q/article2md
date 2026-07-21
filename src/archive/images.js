@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { mkdir, writeFile as fsWriteFile } from 'node:fs/promises';
 import { DEFAULT_USER_AGENT } from '../browser/user-agent.js';
+import { cookieHeaderFromStorageState } from '../browser/session.js';
 import { toSafeFileStem } from './paths.js';
 
 const CONTENT_TYPE_EXTENSIONS = new Map([
@@ -21,6 +22,8 @@ export async function localizeImages({
   fetchBinary = defaultFetchBinary,
   writeFile = defaultWriteFile,
   headers = {},
+  storageState = null,
+  getCookieHeader = null,
   imageRetries = 1,
   imageTimeoutMs = 15000
 }) {
@@ -47,7 +50,12 @@ export async function localizeImages({
       const response = await fetchWithRetry({
         url: resolvedUrl,
         fetchBinary,
-        headers,
+        headers: headersForImage({
+          baseHeaders: headers,
+          storageState,
+          getCookieHeader,
+          resolvedUrl
+        }),
         retries: imageRetries,
         timeoutMs: imageTimeoutMs
       });
@@ -155,6 +163,23 @@ function stemFromUrl(url) {
   const pathname = new URL(url).pathname;
   const basename = path.basename(pathname);
   return basename.replace(/\.[a-z0-9]+$/i, '') || 'image';
+}
+
+function headersForImage({ baseHeaders, storageState, getCookieHeader, resolvedUrl }) {
+  const requestHeaders = { ...baseHeaders };
+  let cookie = '';
+
+  if (typeof getCookieHeader === 'function') {
+    cookie = getCookieHeader(resolvedUrl) ?? '';
+  } else if (storageState) {
+    cookie = cookieHeaderFromStorageState(storageState, resolvedUrl);
+  }
+
+  if (cookie) {
+    requestHeaders.Cookie = cookie;
+  }
+
+  return requestHeaders;
 }
 
 async function defaultWriteFile(filePath, bytes) {

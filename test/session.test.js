@@ -9,7 +9,9 @@ import {
   writeStorageState,
   readStorageState,
   deleteStorageState,
-  listSessionStatus
+  listSessionStatus,
+  cookieHeaderFromStorageState,
+  cookieMatchesUrl
 } from '../src/browser/session.js';
 
 test('resolveAuthProfile maps Zhihu and Weixin URLs and source ids', () => {
@@ -45,4 +47,39 @@ test('write/read/delete storageState under ARTICLE2MD_SESSIONS_DIR', async () =>
     else process.env.ARTICLE2MD_SESSIONS_DIR = previous;
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('cookieHeaderFromStorageState filters cookies by request URL domain, path, and expiry', () => {
+  const state = {
+    cookies: [
+      { name: 'match', value: '1', domain: 'cdn.example.com', path: '/' },
+      { name: 'sub', value: '2', domain: '.example.com', path: '/' },
+      { name: 'other', value: '3', domain: 'other.com', path: '/' },
+      { name: 'path', value: '4', domain: 'cdn.example.com', path: '/images' },
+      { name: 'expired', value: '5', domain: 'cdn.example.com', path: '/', expires: 1 }
+    ],
+    origins: []
+  };
+
+  const header = cookieHeaderFromStorageState(state, 'https://cdn.example.com/a.png');
+  assert.match(header, /match=1/);
+  assert.match(header, /sub=2/);
+  assert.doesNotMatch(header, /other=3/);
+  assert.doesNotMatch(header, /path=4/);
+  assert.doesNotMatch(header, /expired=5/);
+});
+
+test('cookieMatchesUrl accepts host-only and domain cookies', () => {
+  assert.equal(
+    cookieMatchesUrl({ name: 'a', domain: 'cdn.example.com', path: '/' }, 'https://cdn.example.com/x'),
+    true
+  );
+  assert.equal(
+    cookieMatchesUrl({ name: 'a', domain: '.example.com', path: '/' }, 'https://img.example.com/x'),
+    true
+  );
+  assert.equal(
+    cookieMatchesUrl({ name: 'a', domain: 'cdn.example.com', path: '/images' }, 'https://cdn.example.com/x'),
+    false
+  );
 });

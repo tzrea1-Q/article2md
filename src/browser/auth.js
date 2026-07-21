@@ -26,8 +26,12 @@ export async function runAuthLogin(profileId, {
     const page = await context.newPage();
     await page.goto(AUTH_PROFILES[profileId].loginUrl);
 
-    write('Log in in the opened browser, then press Enter here...');
-    await (confirm ?? defaultConfirm)();
+    if (confirm) {
+      write('Log in in the opened browser, then confirm when you are done.');
+    } else {
+      write('Log in in the opened browser, then press Enter here...');
+    }
+    await (confirm ?? defaultConfirm)({ page, context, browser });
 
     const state = await context.storageState();
     await writeStorageState(profileId, state);

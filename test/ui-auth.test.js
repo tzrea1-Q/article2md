@@ -86,21 +86,95 @@ test('POST /api/auth/login stubs runAuthLogin without launching browser', async 
   const calls = [];
   const server = createUiServer({
     cwd: tmp,
-    runAuthLogin: async (profile) => {
-      calls.push(profile);
+    runAuthLogin: async (profile, options) => {
+      calls.push({ profile, hasConfirm: typeof options?.confirm === 'function' });
+      await options.confirm();
     }
   });
 
   try {
     const baseUrl = await listen(server);
-    const response = await fetchJson(`${baseUrl}/api/auth/login`, {
+    const loginPromise = fetchJson(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       body: { profile: 'weixin' }
     });
 
+    await delay(20);
+
+    const confirmResponse = await fetchJson(`${baseUrl}/api/auth/login/confirm`, {
+      method: 'POST',
+      body: { profile: 'weixin' }
+    });
+    assert.equal(confirmResponse.status, 200);
+
+    const response = await loginPromise;
+
     assert.equal(response.status, 200);
     assert.equal(response.body.ok, true);
-    assert.deepEqual(calls, ['weixin']);
+    assert.deepEqual(calls, [{ profile: 'weixin', hasConfirm: true }]);
+  } finally {
+    await close(server);
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('POST /api/auth/login/confirm resolves pending login', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-ui-auth-'));
+  let confirmCalled = false;
+  let loginDone = false;
+
+  const server = createUiServer({
+    cwd: tmp,
+    runAuthLogin: async (profile, options) => {
+      assert.equal(profile, 'zhihu');
+      await options.confirm();
+      confirmCalled = true;
+    }
+  });
+
+  try {
+    const baseUrl = await listen(server);
+    const loginPromise = fetchJson(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      body: { profile: 'zhihu' }
+    });
+
+    await delay(20);
+
+    const confirmResponse = await fetchJson(`${baseUrl}/api/auth/login/confirm`, {
+      method: 'POST',
+      body: { profile: 'zhihu' }
+    });
+
+    assert.equal(confirmResponse.status, 200);
+    assert.equal(confirmResponse.body.ok, true);
+
+    const loginResponse = await loginPromise;
+    assert.equal(loginResponse.status, 200);
+    assert.equal(loginResponse.body.ok, true);
+    assert.equal(confirmCalled, true);
+    loginDone = true;
+    assert.equal(loginDone, true);
+  } finally {
+    await close(server);
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('POST /api/auth/login/confirm returns error when no pending login', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-ui-auth-'));
+  const server = createUiServer({ cwd: tmp });
+
+  try {
+    const baseUrl = await listen(server);
+    const response = await fetchJson(`${baseUrl}/api/auth/login/confirm`, {
+      method: 'POST',
+      body: { profile: 'weixin' }
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.ok, false);
+    assert.match(response.body.error, /pending login/i);
   } finally {
     await close(server);
     await rm(tmp, { recursive: true, force: true });
@@ -162,19 +236,25 @@ test('serves auth settings section in local UI shell', async () => {
     assert.match(page.body, /data-i18n="auth\.title"/);
     assert.match(page.body, /id="loginZhihuButton"/);
     assert.match(page.body, /id="loginWeixinButton"/);
+    assert.match(page.body, /id="loginConfirmButton"/);
     assert.match(page.body, /id="logoutAllButton"/);
 
     assert.match(app.body, /\/api\/auth\/status/);
-    assert.match(app.body, /\/api\/auth\/\$\{action\}/);
-    assert.match(app.body, /auth login/i);
+    assert.match(app.body, /\/api\/auth\/login\/confirm/);
+    assert.match(app.body, /confirmPendingLogin/);
 
     assert.match(i18n.body, /auth\.title/);
+    assert.match(i18n.body, /auth\.loginConfirm/);
     assert.match(i18n.body, /登录知乎/);
   } finally {
     await close(server);
     await rm(tmp, { recursive: true, force: true });
   }
 });
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function listen(server) {
   return new Promise((resolve, reject) => {
