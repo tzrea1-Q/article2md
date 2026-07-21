@@ -3,13 +3,17 @@ import { adapter as openai } from './adapters/openai.js';
 import { adapter as huggingface } from './adapters/huggingface.js';
 import { adapter as lilianWeng } from './adapters/lilian-weng.js';
 import { adapter as simonWillison } from './adapters/simon-willison.js';
+import { adapter as zhihu } from './adapters/zhihu.js';
+import { adapter as weixin } from './adapters/weixin.js';
 
 const ADAPTERS = [
   anthropic,
   openai,
   huggingface,
   lilianWeng,
-  simonWillison
+  simonWillison,
+  zhihu,
+  weixin
 ];
 
 const COMMON_REMOVE_SELECTORS = [
@@ -39,6 +43,9 @@ export function applyAdapter(document, adapter) {
   }
 
   const element = sourceElement.cloneNode(true);
+  if (typeof adapter.prepareElement === 'function') {
+    adapter.prepareElement(element);
+  }
   removeNoise(element, [...COMMON_REMOVE_SELECTORS, ...adapter.removeSelectors]);
 
   return {
