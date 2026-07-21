@@ -22,6 +22,23 @@
         </div>
       </header>
 
+      <section class="auth-panel" id="authSection">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="auth.title">Sessions</h2>
+            <p data-i18n="auth.subtitle">Manage Zhihu and Weixin login sessions for archive.</p>
+          </div>
+        </div>
+        <div class="auth-status" id="authStatus" aria-live="polite"></div>
+        <div class="auth-actions">
+          <button class="secondary-button" id="loginZhihuButton" type="button" data-i18n="auth.loginZhihu">Login Zhihu</button>
+          <button class="secondary-button" id="loginWeixinButton" type="button" data-i18n="auth.loginWeixin">Login Weixin</button>
+          <button class="secondary-button" id="logoutZhihuButton" type="button" data-i18n="auth.logoutZhihu">Logout Zhihu</button>
+          <button class="secondary-button" id="logoutWeixinButton" type="button" data-i18n="auth.logoutWeixin">Logout Weixin</button>
+          <button class="secondary-button" id="logoutAllButton" type="button" data-i18n="auth.logoutAll">Logout all</button>
+        </div>
+      </section>
+
       <section class="workspace">
         <form class="tool-panel" id="archiveForm">
           <div class="panel-header">
