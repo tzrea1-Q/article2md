@@ -106,6 +106,16 @@ export async function deleteStorageState(profileId) {
   await rm(path.join(getSessionsDir(), profileId), { recursive: true, force: true });
 }
 
+export function cookieHeaderFromStorageState(storageState) {
+  if (!storageState?.cookies?.length) {
+    return '';
+  }
+
+  return storageState.cookies
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join('; ');
+}
+
 export async function listSessionStatus() {
   return Promise.all(
     PROFILE_IDS.map(async (id) => {

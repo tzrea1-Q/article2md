@@ -7,7 +7,7 @@ export function resolveRenderSession({ url, authProfile, storageState }) {
   const profile = authProfile ?? resolveAuthProfile(url);
   return {
     authProfile: profile,
-    usedSession: Boolean(storageState)
+    usedSession: Boolean(profile && storageState)
   };
 }
 

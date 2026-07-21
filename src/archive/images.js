@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { mkdir, writeFile as fsWriteFile } from 'node:fs/promises';
+import { DEFAULT_USER_AGENT } from '../browser/user-agent.js';
 import { toSafeFileStem } from './paths.js';
 
 const CONTENT_TYPE_EXTENSIONS = new Map([
@@ -19,6 +20,7 @@ export async function localizeImages({
   assetsDir,
   fetchBinary = defaultFetchBinary,
   writeFile = defaultWriteFile,
+  headers = {},
   imageRetries = 1,
   imageTimeoutMs = 15000
 }) {
@@ -45,6 +47,7 @@ export async function localizeImages({
       const response = await fetchWithRetry({
         url: resolvedUrl,
         fetchBinary,
+        headers,
         retries: imageRetries,
         timeoutMs: imageTimeoutMs
       });
@@ -84,13 +87,13 @@ export async function localizeImages({
   return { images, failedImages, warnings };
 }
 
-async function fetchWithRetry({ url, fetchBinary, retries, timeoutMs }) {
+async function fetchWithRetry({ url, fetchBinary, headers, retries, timeoutMs }) {
   let lastError;
   const attempts = Math.max(0, retries) + 1;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await withTimeout(fetchBinary(url), timeoutMs, url);
+      return await withTimeout(fetchBinary(url, headers), timeoutMs, url);
     } catch (error) {
       lastError = error;
     }
@@ -159,10 +162,11 @@ async function defaultWriteFile(filePath, bytes) {
   await fsWriteFile(filePath, bytes);
 }
 
-async function defaultFetchBinary(url) {
+async function defaultFetchBinary(url, headers = {}) {
   const response = await fetch(url, {
     headers: {
-      'User-Agent': 'article2md/0.1 (+https://local)'
+      'User-Agent': DEFAULT_USER_AGENT,
+      ...headers
     }
   });
 
