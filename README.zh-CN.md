@@ -8,7 +8,7 @@
 
 - 保留文章结构：标题、段落、引用、列表、表格、代码块、链接和图片
 - 将图片下载到本地 `assets/` 目录，并使用稳定命名
-- 写入 `index.md`、`manifest.json`、`diagnostics.json` 和 `original.html`
+- 写入 `index.md`、`manifest.json`、`diagnostics.json`、`original.html` 和 `preview.html`
 - 优先支持固定 AI 文章来源，其他公开网页会走通用文章提取流程
 
 它会有意忽略页面导航、广告、页脚、推荐内容、弹窗和评论等页面外壳。

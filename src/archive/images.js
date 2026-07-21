@@ -69,7 +69,7 @@ export async function localizeImages({
 
       await writeFile(filePath, bytes);
 
-      image.setAttribute('src', `assets/${filename}`);
+      image.setAttribute('src', `./assets/${filename}`);
       normalizeImageAlt(image);
       image.removeAttribute('srcset');
       image.removeAttribute('data-src');

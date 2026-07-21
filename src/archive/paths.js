@@ -39,7 +39,8 @@ export function createArticlePaths({ outDir, title, url }) {
     markdownPath: path.join(articleDir, 'index.md'),
     manifestPath: path.join(articleDir, 'manifest.json'),
     diagnosticsPath: path.join(articleDir, 'diagnostics.json'),
-    originalHtmlPath: path.join(articleDir, 'original.html')
+    originalHtmlPath: path.join(articleDir, 'original.html'),
+    previewHtmlPath: path.join(articleDir, 'preview.html')
   };
 }
 

@@ -57,8 +57,13 @@ export function evaluateArchiveQuality({
 }
 
 function getLocalImageReferences(markdown) {
-  return [...markdown.matchAll(/!\[[^\]]*]\(([^)]+)\)/g)]
-    .map((match) => match[1].trim())
+  const fromMarkdown = [...markdown.matchAll(/!\[[^\]]*]\(([^)]+)\)/g)]
+    .map((match) => match[1].trim());
+  const fromHtml = [...markdown.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map((match) => match[1].trim());
+
+  return [...fromMarkdown, ...fromHtml]
+    .map((reference) => reference.replace(/^\.\//, ''))
     .filter((reference) => reference.startsWith('assets/'));
 }
 

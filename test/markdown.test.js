@@ -21,6 +21,6 @@ test('converts semantic article HTML to GitHub-flavored Markdown', () => {
   assert.match(markdown, /- One/);
   assert.match(markdown, /```[\s\S]*const x = 1;[\s\S]*```/);
   assert.match(markdown, /\| A \| B \|/);
-  assert.match(markdown, /!\[Demo\]\(assets\/001-demo\.png\)/);
+  assert.match(markdown, /<img src="\.\/assets\/001-demo\.png" alt="Demo" \/>/);
   assert.match(markdown, /Demo caption/);
 });

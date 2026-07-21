@@ -8,7 +8,7 @@ Archive public articles as semantic Markdown with local images.
 
 - Preserves article structure: headings, paragraphs, quotes, lists, tables, code blocks, links, and images
 - Downloads images into a local `assets/` folder with stable names
-- Writes `index.md`, `manifest.json`, `diagnostics.json`, and `original.html`
+- Writes `index.md`, `manifest.json`, `diagnostics.json`, `original.html`, and `preview.html`
 - Prioritizes a fixed set of AI-related sources, then falls back to generic public-page extraction
 
 It intentionally ignores page chrome such as navigation, ads, footers, recommendations, popups, and comments.

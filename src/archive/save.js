@@ -6,6 +6,7 @@ import { extractArticle } from '../extract/article.js';
 import { htmlToMarkdown } from '../extract/markdown.js';
 import { localizeImages } from './images.js';
 import { createArticlePaths } from './paths.js';
+import { buildPreviewHtml } from './preview.js';
 import { renderPage as defaultRenderPage } from '../browser/render.js';
 import { detectLoginWall, detectWeixinExpired } from '../browser/login-wall.js';
 import {
@@ -160,6 +161,7 @@ export async function saveArticle({
     output: {
       markdown: 'index.md',
       originalHtml: 'original.html',
+      previewHtml: 'preview.html',
       assets: 'assets/'
     },
     generator: {
@@ -171,6 +173,11 @@ export async function saveArticle({
   onProgress(4, 4, 'Writing archive');
   await writeFile(paths.originalHtmlPath, rendered.html, 'utf8');
   await writeFile(paths.markdownPath, markdown, 'utf8');
+  await writeFile(
+    paths.previewHtmlPath,
+    buildPreviewHtml({ title: article.title, bodyHtml: localizedHtml }),
+    'utf8'
+  );
   await writeFile(paths.manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   if (warnings.length) {
     await writeDiagnostics({ diagnosticsPath: paths.diagnosticsPath, manifest });
