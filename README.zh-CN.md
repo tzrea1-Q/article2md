@@ -29,6 +29,8 @@
 - Simon Willison
 - 机器之心
 - QbitAI
+- 知乎（`zhihu.com`、`zhuanlan.zhihu.com`）— 专栏/文章适配器
+- 微信公众号（`mp.weixin.qq.com`）— 文章适配器
 
 ## 安装
 
@@ -105,6 +107,40 @@ articles/
 - `dry-run`：只计算计划输出路径，没有写入文章文件
 - `failed`：当前 URL 失败，但批量任务会继续处理后续 URL
 
+## 会话登录（知乎与微信）
+
+部分知乎和微信文章需要已登录的浏览器会话。在带界面的 Chromium 中登录一次后，归档命令会复用保存的 Playwright `storageState`。
+
+```powershell
+node .\src\index.js auth login zhihu
+node .\src\index.js auth login weixin
+node .\src\index.js auth status
+node .\src\index.js auth logout zhihu
+node .\src\index.js auth logout all
+```
+
+会话文件按 profile 保存在：
+
+```text
+~/.article2md/sessions/
+  zhihu/storageState.json
+  weixin/storageState.json
+```
+
+可通过环境变量 `ARTICLE2MD_SESSIONS_DIR` 覆盖目录。会话文件含 cookie，请勿提交到版本库。
+
+### 本地冒烟检查
+
+带界面登录不在 CI 中运行。安装 Chromium 后：
+
+```text
+1. node .\src\index.js auth login zhihu
+2. node .\src\index.js auth status
+3. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
+4. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
+5. node .\src\index.js auth logout all
+```
+
 ## 配置
 
 复制 `article2md.config.example.json` 为 `article2md.config.json`，即可设置本地默认值：
@@ -144,7 +180,16 @@ docs/         设计说明和实施计划
 
 ## 安全边界
 
-本项目不会绕过登录、付费墙或访问控制。
+本工具归档你在浏览器中已能打开的页面。知乎与微信公众号支持在手动登录后保存本地 Playwright `storageState`。
+
+| 允许 | 禁止 |
+|------|------|
+| 用户手动登录；工具持久化并复用 `storageState` | 保存密码或自动填写凭据 |
+| 归档已登录用户有权查看的页面 | 破解验证码、付费墙或反爬挑战 |
+| 会话文件保存在用户本地目录，按 profile 隔离 | 共享/提交会话文件；跨站点 cookie 混用 |
+
+默认路径为 `~/.article2md/sessions/`，可通过 `ARTICLE2MD_SESSIONS_DIR` 覆盖。请勿提交会话文件。
+
 如果发现安全问题，请优先通过 GitHub Security Advisories 私下报告。
 
 ## 许可证

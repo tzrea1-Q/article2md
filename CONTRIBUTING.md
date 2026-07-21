@@ -37,4 +37,12 @@ When adding or changing a source adapter:
 
 ## Access Boundaries
 
-This project archives publicly accessible pages only. Do not add behavior that bypasses logins, paywalls, robots restrictions, or access controls.
+When working on login-gated sources (e.g. Zhihu, WeChat Official Accounts), follow this policy:
+
+| Allowed | Forbidden |
+|---------|-----------|
+| User manually logs in; tool persists and reuses `storageState` | Saving passwords or automating credential entry |
+| Archiving pages the logged-in user can already open | Cracking captchas, paywalls, or anti-bot challenges |
+| Per-profile sessions on disk under a user-local directory | Sharing/committing session files; cross-site cookie pooling |
+
+Session files live at `~/.article2md/sessions/` by default (override with `ARTICLE2MD_SESSIONS_DIR`). Do not commit them.
