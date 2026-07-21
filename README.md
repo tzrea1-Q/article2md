@@ -86,10 +86,15 @@ https://example.com/article#section
 
 Output shape:
 
+Chinese titles keep their original characters in the folder name (after removing characters unsafe on Windows/macOS/Linux). English-only titles still use ASCII slugs.
+
 ```text
 articles/
   batch-report.json
   building-effective-agents/
+    index.md
+    ...
+  从概念到工程实践/
     index.md
     manifest.json
     diagnostics.json

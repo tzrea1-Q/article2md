@@ -86,10 +86,15 @@ https://example.com/article#section
 
 输出结构：
 
+含中文的标题会保留中文作为目录名（并去掉 Windows/macOS/Linux 上不安全的字符）；纯英文标题仍使用 ASCII slug。
+
 ```text
 articles/
   batch-report.json
   building-effective-agents/
+    index.md
+    ...
+  从概念到工程实践/
     index.md
     manifest.json
     diagnostics.json

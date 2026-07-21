@@ -42,11 +42,11 @@ The extraction pipeline is:
 
 ## Output
 
-Each article is written to its own folder:
+Each article is written to its own folder. Folder names keep Chinese titles when present, after stripping characters that are unsafe across Windows/macOS/Linux. English-only titles still use ASCII slugs:
 
 ```text
 articles/
-  article-slug/
+  从概念到工程实践/
     index.md
     manifest.json
     original.html
