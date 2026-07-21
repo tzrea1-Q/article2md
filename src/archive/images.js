@@ -70,6 +70,7 @@ export async function localizeImages({
       await writeFile(filePath, bytes);
 
       image.setAttribute('src', `assets/${filename}`);
+      normalizeImageAlt(image);
       image.removeAttribute('srcset');
       image.removeAttribute('data-src');
       image.removeAttribute('data-original');
@@ -130,6 +131,26 @@ function getImageUrl(image) {
     ?? image.getAttribute('data-src')
     ?? image.getAttribute('data-original')
     ?? bestSrcsetCandidate(image.getAttribute('srcset'));
+}
+
+const PLACEHOLDER_ALTS = new Set([
+  '图片',
+  '圖片',
+  '图像',
+  '圖像',
+  '配图',
+  '配圖',
+  'image',
+  'img',
+  'photo',
+  'picture'
+]);
+
+function normalizeImageAlt(image) {
+  const alt = (image.getAttribute('alt') ?? '').trim();
+  if (!alt || PLACEHOLDER_ALTS.has(alt.toLowerCase()) || PLACEHOLDER_ALTS.has(alt)) {
+    image.setAttribute('alt', '');
+  }
 }
 
 function bestSrcsetCandidate(srcset) {

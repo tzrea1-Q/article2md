@@ -118,3 +118,24 @@ test('times out slow image downloads with the image URL in the warning', async (
   assert.match(result.warnings[0], /https:\/\/example.com\/slow.png/);
   assert.equal(dom.window.document.querySelector('img').getAttribute('src'), 'slow.png');
 });
+
+test('clears WeChat-style placeholder alt text after localization', async () => {
+  const dom = new JSDOM('<article><img src="a.png" alt="图片"><img src="b.png" alt="Diagram"></article>', {
+    url: 'https://example.com/demo'
+  });
+
+  await localizeImages({
+    document: dom.window.document,
+    pageUrl: 'https://example.com/demo',
+    assetsDir: 'assets-out',
+    fetchBinary: async () => ({
+      bytes: Buffer.from('img'),
+      contentType: 'image/png'
+    }),
+    writeFile: async () => {}
+  });
+
+  const images = [...dom.window.document.querySelectorAll('img')];
+  assert.equal(images[0].getAttribute('alt'), '');
+  assert.equal(images[1].getAttribute('alt'), 'Diagram');
+});

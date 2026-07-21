@@ -86,7 +86,7 @@ https://example.com/article#section
 
 输出结构：
 
-含中文的标题会保留中文作为目录名（并去掉 Windows/macOS/Linux 上不安全的字符）；纯英文标题仍使用 ASCII slug。
+含中文的标题会保留汉字作为目录名；空格和容易导致 Markdown 预览断图的标点会归一成 `-`。纯英文标题仍使用 ASCII slug。
 
 ```text
 articles/

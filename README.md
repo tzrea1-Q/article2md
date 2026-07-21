@@ -86,7 +86,7 @@ https://example.com/article#section
 
 Output shape:
 
-Chinese titles keep their original characters in the folder name (after removing characters unsafe on Windows/macOS/Linux). English-only titles still use ASCII slugs.
+Chinese titles keep their original characters in the folder name. Spaces and punctuation that often break Markdown image previews are normalized to `-`. English-only titles still use ASCII slugs.
 
 ```text
 articles/

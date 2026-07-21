@@ -78,23 +78,19 @@ function toSafeTitleSlug(value) {
 
 function sanitizeUnicodeTitle(trimmed) {
   let slug = trimmed
-    .replace(UNSAFE_CHARS, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    // Drop residual ASCII punctuation that is awkward in paths but keep CJK punctuation.
-    .replace(/[!#$%&'`@+=^{}\[\];,]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    // Windows forbids trailing dots/spaces; also trim decorative end punctuation.
-    .replace(/[．。！？!?.\s]+$/gu, '')
-    .replace(/^[.\s]+/g, '');
+    .replace(UNSAFE_CHARS, '-')
+    // Fullwidth punctuation often breaks Markdown preview relative image URLs.
+    .replace(/[：；，、？！．。!?,.;:]+/gu, '-')
+    .replace(/[^\p{L}\p{N}\p{Script=Han}\-_]+/gu, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
 
   if (!slug) {
     return '';
   }
 
   if ([...slug].length > MAX_SLUG_LENGTH) {
-    slug = [...slug].slice(0, MAX_SLUG_LENGTH).join('').replace(/[.\s]+$/g, '').trim();
+    slug = [...slug].slice(0, MAX_SLUG_LENGTH).join('').replace(/-+$/g, '');
   }
 
   return slug;

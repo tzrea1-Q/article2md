@@ -10,15 +10,15 @@ test('creates filesystem-safe slugs from English titles', () => {
 test('preserves Chinese titles while removing cross-platform unsafe characters', () => {
   assert.equal(
     slugifyTitle('AI Agent：从概念到工程实践！'),
-    'AI Agent：从概念到工程实践'
+    'AI-Agent-从概念到工程实践'
   );
   assert.equal(
     slugifyTitle('从 Vibe Coding 到 AI 原生研发团队：一套能落地的工程实践'),
-    '从 Vibe Coding 到 AI 原生研发团队：一套能落地的工程实践'
+    '从-Vibe-Coding-到-AI-原生研发团队-一套能落地的工程实践'
   );
   assert.equal(
     slugifyTitle('标题<>:"/\\|?*结尾.'),
-    '标题 结尾'
+    '标题-结尾'
   );
 });
 
