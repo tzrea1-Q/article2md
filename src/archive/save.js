@@ -45,15 +45,15 @@ export async function saveArticle({
 
   const loginWall = detectLoginWall({ html: rendered.html, url: finalUrl, authProfile: profile });
   if (loginWall.blocked) {
-    if (rendered.usedSession) {
-      throw new Error(
-        `${profile} session expired or invalid. Run: article2md auth login ${profile}`
-      );
-    }
-
     if (loginWall.hint === 'manual') {
       throw new Error(
         `WeChat verification required. Complete verification, then run: article2md auth login weixin`
+      );
+    }
+
+    if (rendered.usedSession) {
+      throw new Error(
+        `${profile} session expired or invalid. Run: article2md auth login ${profile}`
       );
     }
 
@@ -105,7 +105,7 @@ export async function saveArticle({
   const sourceLinkCount = articleDom.window.document.querySelectorAll('a[href]').length;
   onProgress(3, 4, 'Downloading images');
   await mkdir(paths.assetsDir, { recursive: true });
-  const imageHeaders = buildImageHeaders({ profile, finalUrl, usedSession: rendered.usedSession });
+  const imageHeaders = await buildImageHeaders({ profile, finalUrl, usedSession: rendered.usedSession });
   const imageResult = await localizeImages({
     document: articleDom.window.document,
     pageUrl: finalUrl,
