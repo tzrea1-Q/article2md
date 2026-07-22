@@ -8,7 +8,7 @@
 
 - 保留文章结构：标题、段落、引用、列表、表格、代码块、链接和图片
 - 将图片下载到本地 `assets/` 目录，并使用稳定命名
-- 写入 `index.md`、`manifest.json`、`diagnostics.json` 和 `original.html`
+- 写入 `index.md`、`manifest.json`、`diagnostics.json`、`original.html` 和 `preview.html`
 - 优先支持固定 AI 文章来源，其他公开网页会走通用文章提取流程
 
 它会有意忽略页面导航、广告、页脚、推荐内容、弹窗和评论等页面外壳。
@@ -29,6 +29,8 @@
 - Simon Willison
 - 机器之心
 - QbitAI
+- 知乎（`zhihu.com`、`zhuanlan.zhihu.com`）— 专栏/文章适配器
+- 微信公众号（`mp.weixin.qq.com`）— 文章适配器
 
 ## 安装
 
@@ -84,10 +86,15 @@ https://example.com/article#section
 
 输出结构：
 
+含中文的标题会保留汉字作为目录名；空格和容易导致 Markdown 预览断图的标点会归一成 `-`。纯英文标题仍使用 ASCII slug。
+
 ```text
 articles/
   batch-report.json
   building-effective-agents/
+    index.md
+    ...
+  从概念到工程实践/
     index.md
     manifest.json
     diagnostics.json
@@ -104,6 +111,40 @@ articles/
 - `skipped`：目录已存在，并且使用了 `--skip-existing`
 - `dry-run`：只计算计划输出路径，没有写入文章文件
 - `failed`：当前 URL 失败，但批量任务会继续处理后续 URL
+
+## 会话登录（知乎与微信）
+
+部分知乎和微信文章需要已登录的浏览器会话。在带界面的 Chromium 中登录一次后，归档命令会复用保存的 Playwright `storageState`。
+
+```powershell
+node .\src\index.js auth login zhihu
+node .\src\index.js auth login weixin
+node .\src\index.js auth status
+node .\src\index.js auth logout zhihu
+node .\src\index.js auth logout all
+```
+
+会话文件按 profile 保存在：
+
+```text
+~/.article2md/sessions/
+  zhihu/storageState.json
+  weixin/storageState.json
+```
+
+可通过环境变量 `ARTICLE2MD_SESSIONS_DIR` 覆盖目录。会话文件含 cookie，请勿提交到版本库。
+
+### 本地冒烟检查
+
+带界面登录不在 CI 中运行。安装 Chromium 后：
+
+```text
+1. node .\src\index.js auth login zhihu
+2. node .\src\index.js auth status
+3. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
+4. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
+5. node .\src\index.js auth logout all
+```
 
 ## 配置
 
@@ -144,7 +185,16 @@ docs/         设计说明和实施计划
 
 ## 安全边界
 
-本项目不会绕过登录、付费墙或访问控制。
+本工具归档你在浏览器中已能打开的页面。知乎与微信公众号支持在手动登录后保存本地 Playwright `storageState`。
+
+| 允许 | 禁止 |
+|------|------|
+| 用户手动登录；工具持久化并复用 `storageState` | 保存密码或自动填写凭据 |
+| 归档已登录用户有权查看的页面 | 破解验证码、付费墙或反爬挑战 |
+| 会话文件保存在用户本地目录，按 profile 隔离 | 共享/提交会话文件；跨站点 cookie 混用 |
+
+默认路径为 `~/.article2md/sessions/`，可通过 `ARTICLE2MD_SESSIONS_DIR` 覆盖。请勿提交会话文件。
+
 如果发现安全问题，请优先通过 GitHub Security Advisories 私下报告。
 
 ## 许可证

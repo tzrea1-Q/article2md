@@ -11,6 +11,10 @@ export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
     return parseUiCommand([target, ...rest].filter((arg) => arg !== undefined));
   }
 
+  if (command === 'auth') {
+    return parseAuthCommand([target, ...rest].filter((arg) => arg !== undefined));
+  }
+
   if (command !== 'save' && command !== 'batch') {
     throw new Error(`Unknown command: ${command}`);
   }
@@ -33,6 +37,44 @@ export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
     imageRetries: options.imageRetries,
     imageTimeoutMs: options.imageTimeoutMs
   };
+}
+
+function parseAuthCommand(args) {
+  const [action, profile] = args;
+
+  if (!action) {
+    throw new Error('Usage: article2md auth <login|status|logout> ...');
+  }
+
+  if (action === 'status') {
+    return { command: 'auth', action: 'status' };
+  }
+
+  if (action === 'login') {
+    if (!profile) {
+      throw new Error('Usage: article2md auth login <zhihu|weixin>');
+    }
+
+    if (profile !== 'zhihu' && profile !== 'weixin') {
+      throw new Error(`Unknown auth profile: ${profile}. Use zhihu or weixin.`);
+    }
+
+    return { command: 'auth', action: 'login', profile };
+  }
+
+  if (action === 'logout') {
+    if (!profile) {
+      throw new Error('Usage: article2md auth logout <zhihu|weixin|all>');
+    }
+
+    if (profile !== 'zhihu' && profile !== 'weixin' && profile !== 'all') {
+      throw new Error(`Unknown auth profile: ${profile}. Use zhihu, weixin, or all.`);
+    }
+
+    return { command: 'auth', action: 'logout', profile };
+  }
+
+  throw new Error(`Unknown auth action: ${action}`);
 }
 
 function parseUiCommand(args) {

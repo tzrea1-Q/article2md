@@ -17,12 +17,14 @@ test('registers priority source adapters', () => {
     'openai',
     'huggingface',
     'lilian_weng',
-    'simon_willison'
+    'simon_willison',
+    'zhihu',
+    'weixin'
   ]);
   assert.equal(getAdapter('generic'), null);
 });
 
-for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison']) {
+for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison', 'zhihu', 'weixin']) {
   test(`${sourceId} adapter removes source noise and preserves article semantics`, async () => {
     const html = await readFile(path.join(fixtureDir, `${fixtureName(sourceId)}.html`), 'utf8');
     const dom = new JSDOM(html, { url: `https://example.com/${sourceId}` });
@@ -64,6 +66,18 @@ test('adapter metadata can come from the full document when the article containe
   assert.equal(result.matched, true);
   assert.equal(result.title, 'Document Level Title');
   assert.match(result.contentHtml, /article body paragraph/);
+});
+
+test('weixin adapter promotes lazy-loaded image data-src to src', async () => {
+  const html = await readFile(path.join(fixtureDir, 'weixin.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://mp.weixin.qq.com/s/abc' });
+  const result = applyAdapter(dom.window.document, getAdapter('weixin'));
+
+  assert.equal(result.matched, true);
+  assert.equal(
+    result.element.querySelector('img')?.getAttribute('src'),
+    'https://example.com/a.png'
+  );
 });
 
 function fixtureName(sourceId) {

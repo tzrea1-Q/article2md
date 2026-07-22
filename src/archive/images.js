@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { mkdir, writeFile as fsWriteFile } from 'node:fs/promises';
+import { DEFAULT_USER_AGENT } from '../browser/user-agent.js';
+import { cookieHeaderFromStorageState } from '../browser/session.js';
 import { toSafeFileStem } from './paths.js';
 
 const CONTENT_TYPE_EXTENSIONS = new Map([
@@ -19,6 +21,9 @@ export async function localizeImages({
   assetsDir,
   fetchBinary = defaultFetchBinary,
   writeFile = defaultWriteFile,
+  headers = {},
+  storageState = null,
+  getCookieHeader = null,
   imageRetries = 1,
   imageTimeoutMs = 15000
 }) {
@@ -45,6 +50,12 @@ export async function localizeImages({
       const response = await fetchWithRetry({
         url: resolvedUrl,
         fetchBinary,
+        headers: headersForImage({
+          baseHeaders: headers,
+          storageState,
+          getCookieHeader,
+          resolvedUrl
+        }),
         retries: imageRetries,
         timeoutMs: imageTimeoutMs
       });
@@ -58,7 +69,8 @@ export async function localizeImages({
 
       await writeFile(filePath, bytes);
 
-      image.setAttribute('src', `assets/${filename}`);
+      image.setAttribute('src', `./assets/${filename}`);
+      normalizeImageAlt(image);
       image.removeAttribute('srcset');
       image.removeAttribute('data-src');
       image.removeAttribute('data-original');
@@ -84,13 +96,13 @@ export async function localizeImages({
   return { images, failedImages, warnings };
 }
 
-async function fetchWithRetry({ url, fetchBinary, retries, timeoutMs }) {
+async function fetchWithRetry({ url, fetchBinary, headers, retries, timeoutMs }) {
   let lastError;
   const attempts = Math.max(0, retries) + 1;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await withTimeout(fetchBinary(url), timeoutMs, url);
+      return await withTimeout(fetchBinary(url, headers), timeoutMs, url);
     } catch (error) {
       lastError = error;
     }
@@ -119,6 +131,26 @@ function getImageUrl(image) {
     ?? image.getAttribute('data-src')
     ?? image.getAttribute('data-original')
     ?? bestSrcsetCandidate(image.getAttribute('srcset'));
+}
+
+const PLACEHOLDER_ALTS = new Set([
+  '图片',
+  '圖片',
+  '图像',
+  '圖像',
+  '配图',
+  '配圖',
+  'image',
+  'img',
+  'photo',
+  'picture'
+]);
+
+function normalizeImageAlt(image) {
+  const alt = (image.getAttribute('alt') ?? '').trim();
+  if (!alt || PLACEHOLDER_ALTS.has(alt.toLowerCase()) || PLACEHOLDER_ALTS.has(alt)) {
+    image.setAttribute('alt', '');
+  }
 }
 
 function bestSrcsetCandidate(srcset) {
@@ -154,15 +186,33 @@ function stemFromUrl(url) {
   return basename.replace(/\.[a-z0-9]+$/i, '') || 'image';
 }
 
+function headersForImage({ baseHeaders, storageState, getCookieHeader, resolvedUrl }) {
+  const requestHeaders = { ...baseHeaders };
+  let cookie = '';
+
+  if (typeof getCookieHeader === 'function') {
+    cookie = getCookieHeader(resolvedUrl) ?? '';
+  } else if (storageState) {
+    cookie = cookieHeaderFromStorageState(storageState, resolvedUrl);
+  }
+
+  if (cookie) {
+    requestHeaders.Cookie = cookie;
+  }
+
+  return requestHeaders;
+}
+
 async function defaultWriteFile(filePath, bytes) {
   await mkdir(path.dirname(filePath), { recursive: true });
   await fsWriteFile(filePath, bytes);
 }
 
-async function defaultFetchBinary(url) {
+async function defaultFetchBinary(url, headers = {}) {
   const response = await fetch(url, {
     headers: {
-      'User-Agent': 'article2md/0.1 (+https://local)'
+      'User-Agent': DEFAULT_USER_AGENT,
+      ...headers
     }
   });
 

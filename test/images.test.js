@@ -30,8 +30,8 @@ test('downloads article images and replaces src with local asset paths', async (
   });
 
   const images = [...dom.window.document.querySelectorAll('img')];
-  assert.equal(images[0].getAttribute('src'), 'assets/001-diagram-7aae0b.png');
-  assert.equal(images[1].getAttribute('src'), 'assets/002-photo-f70df9.jpg');
+  assert.equal(images[0].getAttribute('src'), './assets/001-diagram-7aae0b.png');
+  assert.equal(images[1].getAttribute('src'), './assets/002-photo-f70df9.jpg');
   assert.equal(result.images.length, 2);
   assert.equal(result.images[0].originalUrl, 'https://example.com/images/diagram.png');
   assert.equal(result.images[1].filename, '002-photo-f70df9.jpg');
@@ -89,7 +89,7 @@ test('retries transient image download failures', async () => {
   assert.equal(attempts, 2);
   assert.equal(result.images.length, 1);
   assert.equal(result.failedImages.length, 0);
-  assert.match(dom.window.document.querySelector('img').getAttribute('src'), /^assets\/001-diagram-/);
+  assert.match(dom.window.document.querySelector('img').getAttribute('src'), /^\.\/assets\/001-diagram-/);
 });
 
 test('times out slow image downloads with the image URL in the warning', async () => {
@@ -117,4 +117,25 @@ test('times out slow image downloads with the image URL in the warning', async (
   assert.match(result.failedImages[0].error, /Timed out/);
   assert.match(result.warnings[0], /https:\/\/example.com\/slow.png/);
   assert.equal(dom.window.document.querySelector('img').getAttribute('src'), 'slow.png');
+});
+
+test('clears WeChat-style placeholder alt text after localization', async () => {
+  const dom = new JSDOM('<article><img src="a.png" alt="图片"><img src="b.png" alt="Diagram"></article>', {
+    url: 'https://example.com/demo'
+  });
+
+  await localizeImages({
+    document: dom.window.document,
+    pageUrl: 'https://example.com/demo',
+    assetsDir: 'assets-out',
+    fetchBinary: async () => ({
+      bytes: Buffer.from('img'),
+      contentType: 'image/png'
+    }),
+    writeFile: async () => {}
+  });
+
+  const images = [...dom.window.document.querySelectorAll('img')];
+  assert.equal(images[0].getAttribute('alt'), '');
+  assert.equal(images[1].getAttribute('alt'), 'Diagram');
 });

@@ -75,6 +75,34 @@ test('parses ui command with port option', () => {
   );
 });
 
+test('parses auth status command', () => {
+  assert.deepEqual(parseCliArgs(['auth', 'status']), { command: 'auth', action: 'status' });
+});
+
+test('parses auth login command', () => {
+  assert.deepEqual(parseCliArgs(['auth', 'login', 'zhihu']), {
+    command: 'auth',
+    action: 'login',
+    profile: 'zhihu'
+  });
+});
+
+test('parses auth logout command', () => {
+  assert.deepEqual(parseCliArgs(['auth', 'logout', 'all']), {
+    command: 'auth',
+    action: 'logout',
+    profile: 'all'
+  });
+});
+
+test('rejects auth login without profile', () => {
+  assert.throws(() => parseCliArgs(['auth', 'login']), /Usage/);
+});
+
+test('rejects auth login with unknown profile', () => {
+  assert.throws(() => parseCliArgs(['auth', 'login', 'openai']), /zhihu|weixin/);
+});
+
 test('rejects force and skip-existing together', () => {
   assert.throws(
     () => parseCliArgs(['save', 'https://example.com/article', '--force', '--skip-existing']),

@@ -37,10 +37,13 @@ test('saves markdown, original HTML, assets, and manifest', async () => {
     const markdown = await readFile(path.join(result.articleDir, 'index.md'), 'utf8');
     const manifest = JSON.parse(await readFile(path.join(result.articleDir, 'manifest.json'), 'utf8'));
     const originalHtml = await readFile(path.join(result.articleDir, 'original.html'), 'utf8');
+    const previewHtml = await readFile(path.join(result.articleDir, 'preview.html'), 'utf8');
 
     assert.match(markdown, /^# Demo Archive/m);
-    assert.match(markdown, /!\[Diagram\]\(assets\/001-image-/);
+    assert.match(markdown, /<img src="\.\/assets\/001-image-[a-z0-9]+\.png" alt="Diagram" \/>/);
     assert.match(originalHtml, /Demo Archive/);
+    assert.match(previewHtml, /<img src="\.\/assets\/001-image-/);
+    assert.equal(manifest.output.previewHtml, 'preview.html');
     assert.equal(manifest.source.id, 'anthropic');
     assert.deepEqual(manifest.adapter, {
       id: 'anthropic',

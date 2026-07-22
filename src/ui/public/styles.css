@@ -135,6 +135,54 @@ h2 {
   color: white;
 }
 
+.auth-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 38px rgb(16 32 31 / .08);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.auth-status {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-soft);
+  padding: 10px 12px;
+}
+
+.auth-row strong {
+  font-size: 14px;
+}
+
+.auth-row span {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.auth-hint {
+  margin-top: 8px;
+  color: var(--warning);
+  font-size: 13px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);

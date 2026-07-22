@@ -8,7 +8,7 @@ Archive public articles as semantic Markdown with local images.
 
 - Preserves article structure: headings, paragraphs, quotes, lists, tables, code blocks, links, and images
 - Downloads images into a local `assets/` folder with stable names
-- Writes `index.md`, `manifest.json`, `diagnostics.json`, and `original.html`
+- Writes `index.md`, `manifest.json`, `diagnostics.json`, `original.html`, and `preview.html`
 - Prioritizes a fixed set of AI-related sources, then falls back to generic public-page extraction
 
 It intentionally ignores page chrome such as navigation, ads, footers, recommendations, popups, and comments.
@@ -29,6 +29,8 @@ The project gives special handling to these public AI sources:
 - Simon Willison
 - Jiqizhixin
 - QbitAI
+- Zhihu (`zhihu.com`, `zhuanlan.zhihu.com`) — column/article adapter
+- WeChat Official Accounts (`mp.weixin.qq.com`) — article adapter
 
 ## Install
 
@@ -84,10 +86,15 @@ https://example.com/article#section
 
 Output shape:
 
+Chinese titles keep their original characters in the folder name. Spaces and punctuation that often break Markdown image previews are normalized to `-`. English-only titles still use ASCII slugs.
+
 ```text
 articles/
   batch-report.json
   building-effective-agents/
+    index.md
+    ...
+  从概念到工程实践/
     index.md
     manifest.json
     diagnostics.json
@@ -104,6 +111,40 @@ articles/
 - `skipped`: article directory already existed and `--skip-existing` was used
 - `dry-run`: planned output was computed without writing article files
 - `failed`: this URL failed, but the remaining URLs continued
+
+## Session Auth (Zhihu & WeChat)
+
+Some Zhihu and WeChat articles need a logged-in browser session. Log in once in a headed Chromium window; archive commands reuse the saved Playwright `storageState`.
+
+```powershell
+node .\src\index.js auth login zhihu
+node .\src\index.js auth login weixin
+node .\src\index.js auth status
+node .\src\index.js auth logout zhihu
+node .\src\index.js auth logout all
+```
+
+Session files are stored per profile under:
+
+```text
+~/.article2md/sessions/
+  zhihu/storageState.json
+  weixin/storageState.json
+```
+
+Override the directory with `ARTICLE2MD_SESSIONS_DIR`. Session files contain cookies and must not be committed.
+
+### Manual smoke (local)
+
+Headed login is not run in CI. After `npx playwright install chromium`:
+
+```text
+1. node .\src\index.js auth login zhihu
+2. node .\src\index.js auth status
+3. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
+4. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
+5. node .\src\index.js auth logout all
+```
 
 ## Configuration
 
@@ -144,7 +185,16 @@ docs/         Design notes and implementation plans
 
 ## Security
 
-This project does not bypass logins, paywalls, or access controls.
+This tool archives pages you can already open in your browser. For Zhihu and WeChat Official Accounts, you may save a local Playwright `storageState` after logging in manually.
+
+| Allowed | Forbidden |
+|---------|-----------|
+| User manually logs in; tool persists and reuses `storageState` | Saving passwords or automating credential entry |
+| Archiving pages the logged-in user can already open | Cracking captchas, paywalls, or anti-bot challenges |
+| Per-profile sessions on disk under a user-local directory | Sharing/committing session files; cross-site cookie pooling |
+
+Session files live at `~/.article2md/sessions/` (override with `ARTICLE2MD_SESSIONS_DIR`). Do not commit them.
+
 Please report security issues privately through GitHub Security Advisories when available.
 
 ## License

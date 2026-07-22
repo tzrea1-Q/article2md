@@ -3,6 +3,11 @@ import { saveArticle as defaultSaveArticle } from './archive/save.js';
 import { runBatch as defaultRunBatch } from './batch.js';
 import { startUiServer as defaultStartUiServer } from './ui/server.js';
 import { loadConfig } from './config.js';
+import {
+  runAuthLogin as defaultRunAuthLogin,
+  runAuthStatus as defaultRunAuthStatus,
+  runAuthLogout as defaultRunAuthLogout
+} from './browser/auth.js';
 import { parseCliArgs } from './cli/args.js';
 import { createProgressReporter, formatCliError } from './cli/progress.js';
 
@@ -11,7 +16,10 @@ export async function runCli(argv = process.argv.slice(2), {
   write = console.log,
   saveArticle = defaultSaveArticle,
   runBatch = defaultRunBatch,
-  startUiServer = defaultStartUiServer
+  startUiServer = defaultStartUiServer,
+  runAuthLogin = defaultRunAuthLogin,
+  runAuthStatus = defaultRunAuthStatus,
+  runAuthLogout = defaultRunAuthLogout
 } = {}) {
   const firstArg = argv[0];
 
@@ -45,6 +53,24 @@ export async function runCli(argv = process.argv.slice(2), {
       }
 
       return 0;
+    }
+
+    if (command.command === 'auth') {
+      if (command.action === 'login') {
+        await runAuthLogin(command.profile, { write });
+        return 0;
+      }
+
+      if (command.action === 'status') {
+        await runAuthStatus({ write });
+        return 0;
+      }
+
+      if (command.action === 'logout') {
+        await runAuthLogout(command.profile);
+        write(`Logged out ${command.profile}.`);
+        return 0;
+      }
     }
 
     const outDir = path.resolve(cwd, command.out);
@@ -129,6 +155,9 @@ Usage:
   article2md save <url> [options]
   article2md batch <url-file> [options]
   article2md ui [--port <port>]
+  article2md auth login <zhihu|weixin>
+  article2md auth status
+  article2md auth logout <zhihu|weixin|all>
 
 Options:
   -o, --out <directory>          Output directory. Defaults to "articles".
@@ -143,5 +172,8 @@ Example:
   article2md save "https://www.anthropic.com/research/building-effective-agents" --out "E:\\LLMwiki\\articles"
   article2md batch ".\\urls.txt" --out "E:\\LLMwiki\\articles" --skip-existing
   article2md ui --port 4312
+  article2md auth login zhihu
+  article2md auth status
+  article2md auth logout all
 `);
 }

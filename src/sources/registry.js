@@ -71,6 +71,18 @@ export const SOURCES = [
     name: 'QbitAI',
     domains: ['qbitai.com'],
     qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'zhihu',
+    name: 'Zhihu',
+    domains: ['zhihu.com'],
+    qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'weixin',
+    name: 'Weixin',
+    domains: ['mp.weixin.qq.com'],
+    qualityWhenMatched: 'exact-ish'
   }
 ];
 

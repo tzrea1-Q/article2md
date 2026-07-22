@@ -17,7 +17,9 @@ test('contains the fixed AI source list', () => {
       'chip_huyen',
       'simon_willison',
       'jiqizhixin',
-      'qbitai'
+      'qbitai',
+      'zhihu',
+      'weixin'
     ]
   );
 });
@@ -35,7 +37,11 @@ test('identifies fixed sources by canonical URL patterns', () => {
     ['https://huyenchip.com/2024/01/01/example.html', 'chip_huyen'],
     ['https://simonwillison.net/2025/Jan/1/example/', 'simon_willison'],
     ['https://www.jiqizhixin.com/articles/2025-01-01', 'jiqizhixin'],
-    ['https://www.qbitai.com/2025/01/123.html', 'qbitai']
+    ['https://www.qbitai.com/2025/01/123.html', 'qbitai'],
+    ['https://zhuanlan.zhihu.com/p/123456', 'zhihu'],
+    ['https://www.zhihu.com/p/123456', 'zhihu'],
+    ['https://mp.weixin.qq.com/s/abcdef', 'weixin'],
+    ['https://mp.weixin.qq.com/s?__biz=x&mid=1&idx=1&sn=y', 'weixin']
   ];
 
   for (const [url, expected] of cases) {
@@ -53,6 +59,8 @@ test('falls back to generic for unknown public article hosts', () => {
 test('uses stable ASCII names for Chinese sources in manifests', () => {
   assert.equal(identifySource('https://www.jiqizhixin.com/articles/2025-01-01').name, 'Jiqizhixin');
   assert.equal(identifySource('https://www.qbitai.com/2025/01/123.html').name, 'QbitAI');
+  assert.equal(identifySource('https://zhuanlan.zhihu.com/p/123456').name, 'Zhihu');
+  assert.equal(identifySource('https://mp.weixin.qq.com/s/abcdef').name, 'Weixin');
 });
 
 test('rejects invalid URLs with a clear error', () => {

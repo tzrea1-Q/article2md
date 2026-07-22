@@ -1,19 +1,51 @@
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { resolveAuthProfile, readStorageState } from './session.js';
+import { DEFAULT_USER_AGENT } from './user-agent.js';
 
-export async function renderPage(url, { timeoutMs = 45000 } = {}) {
+export function resolveRenderSession({ url, authProfile, storageState }) {
+  const profile = authProfile ?? resolveAuthProfile(url);
+  return {
+    authProfile: profile,
+    usedSession: Boolean(profile && storageState)
+  };
+}
+
+export async function renderPage(
+  url,
+  { timeoutMs = 45000, authProfile: authProfileOption, storageStatePath, headless } = {}
+) {
+  const profile = authProfileOption ?? resolveAuthProfile(url);
+
+  let state = null;
+  if (storageStatePath) {
+    const raw = await readFile(storageStatePath, 'utf8');
+    state = JSON.parse(raw);
+  } else if (profile) {
+    state = await readStorageState(profile);
+  }
+
+  const { authProfile, usedSession } = resolveRenderSession({
+    url,
+    authProfile: profile,
+    storageState: state
+  });
+
   let browser;
 
   try {
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ headless: headless !== false });
   } catch (error) {
     throw new Error(`Could not start Playwright Chromium. Run "npx playwright install chromium" if browsers are missing. ${error.message}`);
   }
 
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 1365, height: 900 },
-      userAgent: 'Mozilla/5.0 article2md/0.1'
+      userAgent: DEFAULT_USER_AGENT,
+      storageState: state || undefined
     });
+    const page = await context.newPage();
 
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
@@ -32,7 +64,9 @@ export async function renderPage(url, { timeoutMs = 45000 } = {}) {
     return {
       finalUrl: page.url(),
       title: await page.title(),
-      html: await page.content()
+      html: await page.content(),
+      authProfile,
+      usedSession
     };
   } finally {
     await browser?.close();

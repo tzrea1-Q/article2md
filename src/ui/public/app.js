@@ -9,6 +9,9 @@ const state = {
   mode: 'single',
   config: null,
   running: false,
+  authBusy: false,
+  pendingLoginProfile: null,
+  sessions: [],
   language: 'en',
   serverStatusKey: 'app.loading',
   status: {
@@ -40,6 +43,13 @@ const forceInput = document.querySelector('#forceInput');
 const imageRetriesInput = document.querySelector('#imageRetriesInput');
 const imageTimeoutInput = document.querySelector('#imageTimeoutInput');
 const languageButtons = document.querySelectorAll('.language-button');
+const authStatus = document.querySelector('#authStatus');
+const loginZhihuButton = document.querySelector('#loginZhihuButton');
+const loginWeixinButton = document.querySelector('#loginWeixinButton');
+const loginConfirmButton = document.querySelector('#loginConfirmButton');
+const logoutZhihuButton = document.querySelector('#logoutZhihuButton');
+const logoutWeixinButton = document.querySelector('#logoutWeixinButton');
+const logoutAllButton = document.querySelector('#logoutAllButton');
 
 state.language = chooseInitialLanguage({
   storedLanguage: readStoredLanguage(),
@@ -125,19 +135,35 @@ forceInput.addEventListener('change', () => {
   }
 });
 
+loginZhihuButton.addEventListener('click', () => runAuthAction('login', 'zhihu'));
+loginWeixinButton.addEventListener('click', () => runAuthAction('login', 'weixin'));
+loginConfirmButton.addEventListener('click', () => confirmPendingLogin());
+logoutZhihuButton.addEventListener('click', () => runAuthAction('logout', 'zhihu'));
+logoutWeixinButton.addEventListener('click', () => runAuthAction('logout', 'weixin'));
+logoutAllButton.addEventListener('click', () => runAuthAction('logout', 'all'));
+
 boot();
 
 async function boot() {
   try {
-    const response = await fetch('/api/config');
-    const body = await response.json();
-    if (!response.ok || !body.ok) {
+    const [configResponse, authResponse] = await Promise.all([
+      fetch('/api/config'),
+      fetch('/api/auth/status')
+    ]);
+    const body = await configResponse.json();
+    if (!configResponse.ok || !body.ok) {
       throw new Error(body.error || 'Config failed.');
     }
     state.config = body;
     hydrateDefaults(body);
     state.serverStatusKey = 'app.local';
     updateServerStatus();
+
+    const authBody = await authResponse.json();
+    if (authResponse.ok && authBody.ok) {
+      state.sessions = authBody.sessions ?? [];
+      renderAuthStatus();
+    }
   } catch (error) {
     state.serverStatusKey = 'app.configError';
     updateServerStatus();
@@ -313,12 +339,183 @@ function renderWarnings(warnings = []) {
 }
 
 function renderError(message) {
+  const hint = /auth login/i.test(message)
+    ? `<p class="auth-hint">${escapeHtml(t('auth.hint'))}</p>`
+    : '';
+
   return `
     <article class="run-card">
       <strong>${escapeHtml(t('result.error'))}</strong>
       <p>${escapeHtml(message)}</p>
+      ${hint}
     </article>
   `;
+}
+
+async function runAuthAction(action, profile) {
+  if (state.authBusy) {
+    return;
+  }
+
+  if (action === 'login') {
+    await runAuthLogin(profile);
+    return;
+  }
+
+  state.authBusy = true;
+  updateAuthButtons();
+
+  try {
+    const response = await fetch(`/api/auth/${action}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile })
+    });
+    const body = await response.json();
+
+    if (!response.ok || !body.ok) {
+      throw new Error(body.error || t('auth.logoutFailed'));
+    }
+
+    await refreshAuthStatus();
+  } catch (error) {
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'auth.logoutFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
+  } finally {
+    state.authBusy = false;
+    updateAuthButtons();
+  }
+}
+
+async function runAuthLogin(profile) {
+  state.authBusy = true;
+  state.pendingLoginProfile = profile;
+  updateAuthButtons();
+  setStatus('running', {
+    labelKey: 'auth.loggingIn',
+    summaryKey: 'auth.loggingIn'
+  });
+
+  try {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile })
+    });
+    const body = await response.json();
+
+    if (!response.ok || !body.ok) {
+      throw new Error(body.error || t('auth.loginFailed'));
+    }
+
+    await refreshAuthStatus();
+    setStatus('success', {
+      labelKey: 'auth.present',
+      summaryKey: 'auth.present'
+    });
+  } catch (error) {
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'auth.loginFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
+  } finally {
+    state.pendingLoginProfile = null;
+    state.authBusy = false;
+    updateAuthButtons();
+  }
+}
+
+async function confirmPendingLogin() {
+  if (!state.pendingLoginProfile) {
+    return;
+  }
+
+  loginConfirmButton.disabled = true;
+
+  try {
+    const response = await fetch('/api/auth/login/confirm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile: state.pendingLoginProfile })
+    });
+    const body = await response.json();
+
+    if (!response.ok || !body.ok) {
+      throw new Error(body.error || t('auth.confirmFailed'));
+    }
+  } catch (error) {
+    setStatus('failed', {
+      labelKey: 'archive.failed',
+      summaryKey: 'auth.confirmFailed'
+    });
+    state.lastView = {
+      type: 'error',
+      message: error.message
+    };
+    renderCurrentView();
+  } finally {
+    updateAuthButtons();
+  }
+}
+
+async function refreshAuthStatus() {
+  const response = await fetch('/api/auth/status');
+  const body = await response.json();
+
+  if (!response.ok || !body.ok) {
+    throw new Error(body.error || t('auth.loginFailed'));
+  }
+
+  state.sessions = body.sessions ?? [];
+  renderAuthStatus();
+}
+
+function renderAuthStatus() {
+  authStatus.innerHTML = state.sessions.map((session) => {
+    const label = session.id === 'zhihu' ? t('auth.zhihu') : t('auth.weixin');
+    const status = session.present ? t('auth.present') : t('auth.absent');
+    const savedAt = session.present && session.savedAt
+      ? `${t('auth.savedAt')} ${formatSavedAt(session.savedAt)}`
+      : '';
+
+    return `
+      <div class="auth-row">
+        <strong>${escapeHtml(label)}</strong>
+        <span>${escapeHtml(savedAt ? `${status} · ${savedAt}` : status)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateAuthButtons() {
+  const disabled = state.authBusy;
+  loginZhihuButton.disabled = disabled;
+  loginWeixinButton.disabled = disabled;
+  logoutZhihuButton.disabled = disabled;
+  logoutWeixinButton.disabled = disabled;
+  logoutAllButton.disabled = disabled;
+  loginConfirmButton.classList.toggle('hidden', !state.pendingLoginProfile);
+  loginConfirmButton.disabled = !state.pendingLoginProfile;
+}
+
+function formatSavedAt(savedAt) {
+  try {
+    return new Date(savedAt).toLocaleString(state.language);
+  } catch {
+    return savedAt;
+  }
 }
 
 function formatBatchSummary(summary) {
@@ -354,6 +551,8 @@ export function applyLanguage(language) {
   updateServerStatus();
   updateStatus();
   updateSubmitButton();
+  updateAuthButtons();
+  renderAuthStatus();
   renderCurrentView();
 }
 
