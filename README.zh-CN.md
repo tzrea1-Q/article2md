@@ -31,6 +31,7 @@
 - QbitAI
 - 知乎（`zhihu.com`、`zhuanlan.zhihu.com`）— 专栏/文章适配器
 - 微信公众号（`mp.weixin.qq.com`）— 文章适配器
+- 小红书（`xiaohongshu.com`、`xhslink.com`）— 笔记/长文适配器；视频笔记暂不支持
 
 ## 安装
 
@@ -112,13 +113,14 @@ articles/
 - `dry-run`：只计算计划输出路径，没有写入文章文件
 - `failed`：当前 URL 失败，但批量任务会继续处理后续 URL
 
-## 会话登录（知乎与微信）
+## 会话登录（知乎、微信与小红书）
 
-部分知乎和微信文章需要已登录的浏览器会话。在带界面的 Chromium 中登录一次后，归档命令会复用保存的 Playwright `storageState`。
+部分知乎、微信和小红书页面需要已登录的浏览器会话。在带界面的 Chromium 中登录一次后，归档命令会复用保存的 Playwright `storageState`。短链（`xhslink.com`）会在同一浏览器上下文中跟随重定向后再提取。
 
 ```powershell
 node .\src\index.js auth login zhihu
 node .\src\index.js auth login weixin
+node .\src\index.js auth login xiaohongshu
 node .\src\index.js auth status
 node .\src\index.js auth logout zhihu
 node .\src\index.js auth logout all
@@ -130,6 +132,7 @@ node .\src\index.js auth logout all
 ~/.article2md/sessions/
   zhihu/storageState.json
   weixin/storageState.json
+  xiaohongshu/storageState.json
 ```
 
 可通过环境变量 `ARTICLE2MD_SESSIONS_DIR` 覆盖目录。会话文件含 cookie，请勿提交到版本库。
@@ -140,10 +143,14 @@ node .\src\index.js auth logout all
 
 ```text
 1. node .\src\index.js auth login zhihu
-2. node .\src\index.js auth status
-3. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
-4. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
-5. node .\src\index.js auth logout all
+2. node .\src\index.js auth login weixin
+3. node .\src\index.js auth login xiaohongshu
+4. node .\src\index.js auth status
+5. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
+6. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
+7. node .\src\index.js save "https://www.xiaohongshu.com/explore/..." --out ./articles
+8. node .\src\index.js save "https://xhslink.com/m/..." --out ./articles
+9. node .\src\index.js auth logout all
 ```
 
 ## 配置
@@ -185,7 +192,7 @@ docs/         设计说明和实施计划
 
 ## 安全边界
 
-本工具归档你在浏览器中已能打开的页面。知乎与微信公众号支持在手动登录后保存本地 Playwright `storageState`。
+本工具归档你在浏览器中已能打开的页面。知乎、微信公众号与小红书支持在手动登录后保存本地 Playwright `storageState`。
 
 | 允许 | 禁止 |
 |------|------|

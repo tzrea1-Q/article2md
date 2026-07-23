@@ -6,7 +6,7 @@
 
 ## Scope
 
-The MVP supports one URL at a time. It prioritizes fixed high-quality AI sources and falls back to generic article extraction for other public pages. For Zhihu and WeChat Official Accounts, it reuses a user-owned Playwright `storageState` after manual login—it does not store passwords or bypass captchas, paywalls, or anti-bot systems.
+The MVP supports one URL at a time. It prioritizes fixed high-quality AI sources and falls back to generic article extraction for other public pages. For Zhihu, WeChat Official Accounts, and Xiaohongshu, it reuses a user-owned Playwright `storageState` after manual login—it does not store passwords or bypass captchas, paywalls, or anti-bot systems. Xiaohongshu short links (`xhslink.com`) follow redirects before source detection; video notes fail explicitly.
 
 ## Fixed Sources
 
@@ -24,6 +24,7 @@ The MVP supports one URL at a time. It prioritizes fixed high-quality AI sources
 - `qbitai`: `qbitai.com`
 - `zhihu`: `zhihu.com`, `zhuanlan.zhihu.com`
 - `weixin`: `mp.weixin.qq.com`
+- `xiaohongshu`: `xiaohongshu.com` (short-link entrances: `xhslink.com`; video notes unsupported)
 
 ## Architecture
 
