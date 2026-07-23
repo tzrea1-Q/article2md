@@ -23,6 +23,13 @@ test('resolveAuthProfile maps Zhihu and Weixin URLs and source ids', () => {
   assert.equal(resolveAuthProfile('https://openai.com/blog/x'), null);
 });
 
+test('resolveAuthProfile maps Xiaohongshu and short-link hosts', () => {
+  assert.equal(resolveAuthProfile('https://www.xiaohongshu.com/explore/abc'), 'xiaohongshu');
+  assert.equal(resolveAuthProfile('https://www.xiaohongshu.com/discovery/item/abc'), 'xiaohongshu');
+  assert.equal(resolveAuthProfile('https://xhslink.com/m/abcdef'), 'xiaohongshu');
+  assert.equal(resolveAuthProfile('xiaohongshu'), 'xiaohongshu');
+});
+
 test('write/read/delete storageState under ARTICLE2MD_SESSIONS_DIR', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'article2md-sessions-'));
   const previous = process.env.ARTICLE2MD_SESSIONS_DIR;
