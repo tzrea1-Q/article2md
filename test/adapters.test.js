@@ -19,7 +19,8 @@ test('registers priority source adapters', () => {
     'lilian_weng',
     'simon_willison',
     'zhihu',
-    'weixin'
+    'weixin',
+    'xiaohongshu'
   ]);
   assert.equal(getAdapter('generic'), null);
 });
@@ -66,6 +67,44 @@ test('adapter metadata can come from the full document when the article containe
   assert.equal(result.matched, true);
   assert.equal(result.title, 'Document Level Title');
   assert.match(result.contentHtml, /article body paragraph/);
+});
+
+test('xiaohongshu note adapter removes source noise and preserves article semantics', async () => {
+  const html = await readFile(path.join(fixtureDir, 'xiaohongshu-note.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://www.xiaohongshu.com/explore/abc123' });
+  const result = applyAdapter(dom.window.document, getAdapter('xiaohongshu'));
+
+  assert.equal(result.adapter.id, 'xiaohongshu');
+  assert.equal(result.matched, true);
+  assert.match(result.contentHtml, /article body paragraph/);
+  assert.doesNotMatch(result.contentHtml, /should be removed/);
+  assert.match(result.title, /\S/);
+  assert.equal(result.element.querySelectorAll('script, style, nav, footer, header, aside').length, 0);
+});
+
+test('xiaohongshu note adapter promotes lazy-loaded image data-src to src', async () => {
+  const html = await readFile(path.join(fixtureDir, 'xiaohongshu-note.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://www.xiaohongshu.com/explore/abc123' });
+  const result = applyAdapter(dom.window.document, getAdapter('xiaohongshu'));
+
+  assert.equal(result.matched, true);
+  assert.equal(
+    result.element.querySelector('img')?.getAttribute('src'),
+    'https://example.com/note.png'
+  );
+});
+
+test('xiaohongshu article adapter removes source noise and preserves article semantics', async () => {
+  const html = await readFile(path.join(fixtureDir, 'xiaohongshu-article.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://www.xiaohongshu.com/explore/def456' });
+  const result = applyAdapter(dom.window.document, getAdapter('xiaohongshu'));
+
+  assert.equal(result.adapter.id, 'xiaohongshu');
+  assert.equal(result.matched, true);
+  assert.match(result.contentHtml, /article body paragraph/);
+  assert.doesNotMatch(result.contentHtml, /should be removed/);
+  assert.match(result.title, /\S/);
+  assert.equal(result.element.querySelectorAll('script, style, nav, footer, header, aside').length, 0);
 });
 
 test('weixin adapter promotes lazy-loaded image data-src to src', async () => {
