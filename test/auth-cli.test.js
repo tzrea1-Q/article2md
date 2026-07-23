@@ -85,6 +85,36 @@ test('runAuthLogout deletes one or all profiles', withSessionsDir(async () => {
   assert.equal(await readStorageState('weixin'), null);
 }));
 
+test('help lists xiaohongshu auth profile', async () => {
+  const lines = [];
+  await runCli(['--help'], { write: (line) => lines.push(line) });
+  assert.match(lines.join('\n'), /xiaohongshu/);
+});
+
+test('runAuthLogin accepts xiaohongshu profile', withSessionsDir(async () => {
+  let gotoUrl = null;
+
+  const launch = async () => ({
+    newContext: async () => ({
+      newPage: async () => ({
+        goto: async (url) => {
+          gotoUrl = url;
+        }
+      }),
+      storageState: async () => ({ cookies: [], origins: [] })
+    }),
+    close: async () => {}
+  });
+
+  await runAuthLogin('xiaohongshu', {
+    confirm: async () => {},
+    write: () => {},
+    launch
+  });
+
+  assert.equal(gotoUrl, 'https://www.xiaohongshu.com');
+}));
+
 test('runCli dispatches auth login', withSessionsDir(async () => {
   const calls = [];
 
@@ -97,6 +127,20 @@ test('runCli dispatches auth login', withSessionsDir(async () => {
 
   assert.equal(exitCode, 0);
   assert.deepEqual(calls, [{ profile: 'weixin', hasWrite: true }]);
+}));
+
+test('runCli dispatches auth login xiaohongshu', withSessionsDir(async () => {
+  const calls = [];
+
+  const exitCode = await runCli(['auth', 'login', 'xiaohongshu'], {
+    write: () => {},
+    runAuthLogin: async (profile) => {
+      calls.push(profile);
+    }
+  });
+
+  assert.equal(exitCode, 0);
+  assert.deepEqual(calls, ['xiaohongshu']);
 }));
 
 test('runCli dispatches auth status and logout', withSessionsDir(async () => {

@@ -3,11 +3,14 @@ import { chromium } from 'playwright';
 import { DEFAULT_USER_AGENT } from './user-agent.js';
 import {
   AUTH_PROFILES,
+  AUTH_PROFILE_IDS,
   writeStorageState,
   listSessionStatus,
   deleteStorageState,
   getStorageStatePath
 } from './session.js';
+
+const AUTH_PROFILES_LIST = AUTH_PROFILE_IDS.join(', ');
 
 
 export async function runAuthLogin(profileId, {
@@ -16,7 +19,7 @@ export async function runAuthLogin(profileId, {
   launch = chromium.launch
 } = {}) {
   if (!AUTH_PROFILES[profileId]) {
-    throw new Error(`Unknown auth profile: ${profileId}. Use zhihu or weixin.`);
+    throw new Error(`Unknown auth profile: ${profileId}. Use ${AUTH_PROFILES_LIST}.`);
   }
 
   const browser = await launch({ headless: false });
@@ -70,8 +73,8 @@ export async function runAuthStatus({ write = console.log } = {}) {
 }
 
 export async function runAuthLogout(target) {
-  if (target !== 'zhihu' && target !== 'weixin' && target !== 'all') {
-    throw new Error(`Unknown auth profile: ${target}. Use zhihu, weixin, or all.`);
+  if (!AUTH_PROFILE_IDS.includes(target) && target !== 'all') {
+    throw new Error(`Unknown auth profile: ${target}. Use ${AUTH_PROFILES_LIST}, or all.`);
   }
 
   await deleteStorageState(target);

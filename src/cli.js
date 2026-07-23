@@ -155,9 +155,9 @@ Usage:
   article2md save <url> [options]
   article2md batch <url-file> [options]
   article2md ui [--port <port>]
-  article2md auth login <zhihu|weixin>
+  article2md auth login <zhihu|weixin|xiaohongshu>
   article2md auth status
-  article2md auth logout <zhihu|weixin|all>
+  article2md auth logout <zhihu|weixin|xiaohongshu|all>
 
 Options:
   -o, --out <directory>          Output directory. Defaults to "articles".
