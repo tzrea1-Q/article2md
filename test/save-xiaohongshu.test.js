@@ -57,6 +57,30 @@ test('login wall without session asks for auth login xiaohongshu', async () => {
   }
 });
 
+test('verification wall asks for manual completion then auth login xiaohongshu', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-save-xhs-'));
+  const verifyHtml = await readFile(path.join(dir, 'verify.html'), 'utf8');
+
+  try {
+    await assert.rejects(
+      () => saveArticle({
+        url: 'https://www.xiaohongshu.com/explore/1',
+        outDir: tmp,
+        renderPage: async () => ({
+          finalUrl: 'https://www.xiaohongshu.com/explore/1',
+          title: '验证',
+          html: verifyHtml,
+          authProfile: 'xiaohongshu',
+          usedSession: true
+        })
+      }),
+      /Xiaohongshu verification required.*auth login xiaohongshu/i
+    );
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test('forwards Xiaohongshu Referer to image fetch', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-save-xhs-'));
   const imageNoteHtml = await readFile(path.join(dir, 'image-note-ok.html'), 'utf8');

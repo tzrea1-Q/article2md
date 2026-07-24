@@ -47,8 +47,13 @@ export async function saveArticle({
   const loginWall = detectLoginWall({ html: rendered.html, url: finalUrl, authProfile: profile });
   if (loginWall.blocked) {
     if (loginWall.hint === 'manual') {
+      const verificationLabels = {
+        weixin: 'WeChat',
+        xiaohongshu: 'Xiaohongshu'
+      };
+      const label = verificationLabels[profile] ?? profile;
       throw new Error(
-        `WeChat verification required. Complete verification, then run: article2md auth login weixin`
+        `${label} verification required. Complete verification, then run: article2md auth login ${profile}`
       );
     }
 
