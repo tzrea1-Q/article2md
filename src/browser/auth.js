@@ -16,7 +16,7 @@ const AUTH_PROFILES_LIST = AUTH_PROFILE_IDS.join(', ');
 export async function runAuthLogin(profileId, {
   confirm,
   write = console.log,
-  launch = chromium.launch
+  launch = (options) => chromium.launch(options)
 } = {}) {
   if (!AUTH_PROFILES[profileId]) {
     throw new Error(`Unknown auth profile: ${profileId}. Use ${AUTH_PROFILES_LIST}.`);
