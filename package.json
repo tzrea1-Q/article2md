@@ -42,7 +42,7 @@
     "article2md.config.example.json"
   ],
   "bin": {
-    "article2md": "./src/index.js"
+    "article2md": "src/index.js"
   },
   "scripts": {
     "test": "node --test",
