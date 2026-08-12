@@ -297,22 +297,20 @@ test('serves auth settings section in local UI shell', async () => {
     assert.match(page.body, /id="authSection"/);
     assert.match(page.body, /id="authStatus"/);
     assert.match(page.body, /data-i18n="auth\.title"/);
-    assert.match(page.body, /id="loginZhihuButton"/);
-    assert.match(page.body, /id="loginWeixinButton"/);
-    assert.match(page.body, /id="loginXiaohongshuButton"/);
+    assert.match(page.body, /id="authActions"/);
     assert.match(page.body, /id="loginConfirmButton"/);
-    assert.match(page.body, /id="logoutXiaohongshuButton"/);
     assert.match(page.body, /id="logoutAllButton"/);
 
     assert.match(app.body, /\/api\/auth\/status/);
     assert.match(app.body, /\/api\/auth\/login\/confirm/);
     assert.match(app.body, /confirmPendingLogin/);
+    assert.match(app.body, /data-auth-action/);
 
     assert.match(i18n.body, /auth\.title/);
     assert.match(i18n.body, /auth\.loginConfirm/);
-    assert.match(i18n.body, /登录知乎/);
     assert.match(i18n.body, /auth\.xiaohongshu/);
-    assert.match(i18n.body, /登录小红书/);
+    assert.match(i18n.body, /auth\.medium/);
+    assert.match(i18n.body, /auth\.substack/);
   } finally {
     await close(server);
     await rm(tmp, { recursive: true, force: true });

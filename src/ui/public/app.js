@@ -44,13 +44,8 @@ const imageRetriesInput = document.querySelector('#imageRetriesInput');
 const imageTimeoutInput = document.querySelector('#imageTimeoutInput');
 const languageButtons = document.querySelectorAll('.language-button');
 const authStatus = document.querySelector('#authStatus');
-const loginZhihuButton = document.querySelector('#loginZhihuButton');
-const loginWeixinButton = document.querySelector('#loginWeixinButton');
-const loginXiaohongshuButton = document.querySelector('#loginXiaohongshuButton');
+const authActions = document.querySelector('#authActions');
 const loginConfirmButton = document.querySelector('#loginConfirmButton');
-const logoutZhihuButton = document.querySelector('#logoutZhihuButton');
-const logoutWeixinButton = document.querySelector('#logoutWeixinButton');
-const logoutXiaohongshuButton = document.querySelector('#logoutXiaohongshuButton');
 const logoutAllButton = document.querySelector('#logoutAllButton');
 
 state.language = chooseInitialLanguage({
@@ -137,13 +132,17 @@ forceInput.addEventListener('change', () => {
   }
 });
 
-loginZhihuButton.addEventListener('click', () => runAuthAction('login', 'zhihu'));
-loginWeixinButton.addEventListener('click', () => runAuthAction('login', 'weixin'));
-loginXiaohongshuButton.addEventListener('click', () => runAuthAction('login', 'xiaohongshu'));
+// Per-profile login/logout buttons are rendered from /api/auth/status, so new
+// auth profiles only need a session.js entry plus an i18n label.
+authActions.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-auth-action]');
+  if (!button || button.disabled) {
+    return;
+  }
+
+  runAuthAction(button.dataset.authAction, button.dataset.authProfile);
+});
 loginConfirmButton.addEventListener('click', () => confirmPendingLogin());
-logoutZhihuButton.addEventListener('click', () => runAuthAction('logout', 'zhihu'));
-logoutWeixinButton.addEventListener('click', () => runAuthAction('logout', 'weixin'));
-logoutXiaohongshuButton.addEventListener('click', () => runAuthAction('logout', 'xiaohongshu'));
 logoutAllButton.addEventListener('click', () => runAuthAction('logout', 'all'));
 
 boot();
@@ -488,7 +487,7 @@ async function refreshAuthStatus() {
 
 function renderAuthStatus() {
   authStatus.innerHTML = state.sessions.map((session) => {
-    const label = t(`auth.${session.id}`);
+    const label = profileLabel(session.id);
     const status = session.present ? t('auth.present') : t('auth.absent');
     const savedAt = session.present && session.savedAt
       ? `${t('auth.savedAt')} ${formatSavedAt(session.savedAt)}`
@@ -501,16 +500,40 @@ function renderAuthStatus() {
       </div>
     `;
   }).join('');
+
+  renderAuthActions();
+}
+
+function renderAuthActions() {
+  authActions.innerHTML = state.sessions.map((session) => `
+    <button
+      class="secondary-button"
+      type="button"
+      data-auth-action="${session.present ? 'logout' : 'login'}"
+      data-auth-profile="${escapeHtml(session.id)}"
+    >${escapeHtml(authActionLabel(session.present ? 'logout' : 'login', session.id))}</button>
+  `).join('');
+
+  updateAuthButtons();
+}
+
+function profileLabel(profileId) {
+  const key = `auth.${profileId}`;
+  const label = t(key);
+  return label === key ? profileId : label;
+}
+
+function authActionLabel(action, profileId) {
+  const verb = t(action === 'login' ? 'auth.login' : 'auth.logout');
+  const name = profileLabel(profileId);
+  return state.language === 'zh-CN' ? `${verb}${name}` : `${verb} ${name}`;
 }
 
 function updateAuthButtons() {
   const disabled = state.authBusy;
-  loginZhihuButton.disabled = disabled;
-  loginWeixinButton.disabled = disabled;
-  loginXiaohongshuButton.disabled = disabled;
-  logoutZhihuButton.disabled = disabled;
-  logoutWeixinButton.disabled = disabled;
-  logoutXiaohongshuButton.disabled = disabled;
+  for (const button of authActions.querySelectorAll('button')) {
+    button.disabled = disabled;
+  }
   logoutAllButton.disabled = disabled;
   loginConfirmButton.classList.toggle('hidden', !state.pendingLoginProfile);
   loginConfirmButton.disabled = !state.pendingLoginProfile;

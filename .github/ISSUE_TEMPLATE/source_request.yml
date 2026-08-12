@@ -1,0 +1,38 @@
+name: Source adapter request
+description: Ask for a website to be supported with dedicated extraction rules
+title: "[source] "
+labels: ["source-request"]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Website
+      description: Domain of the site (e.g. example.com)
+      placeholder: example.com
+    validations:
+      required: true
+  - type: input
+    id: example-url
+    attributes:
+      label: Example article URL
+      description: A public article we can test against
+      placeholder: https://example.com/posts/some-article
+    validations:
+      required: true
+  - type: textarea
+    id: current-behavior
+    attributes:
+      label: What does the generic extractor get wrong today?
+      description: Missing images, wrong title, leftover page chrome, login wall, etc.
+    validations:
+      required: true
+  - type: dropdown
+    id: login
+    attributes:
+      label: Does reading articles require an account?
+      options:
+        - "No, articles are public"
+        - "Some articles need a logged-in session"
+        - "Most content is behind a paywall"
+    validations:
+      required: true
