@@ -12,10 +12,17 @@ export const AUTH_PROFILES = {
     id: 'weixin',
     domains: ['mp.weixin.qq.com'],
     loginUrl: 'https://mp.weixin.qq.com/'
+  },
+  xiaohongshu: {
+    id: 'xiaohongshu',
+    domains: ['xiaohongshu.com'],
+    loginUrl: 'https://www.xiaohongshu.com',
+    entranceDomains: ['xhslink.com']
   }
 };
 
-const PROFILE_IDS = Object.keys(AUTH_PROFILES);
+export const AUTH_PROFILE_IDS = Object.keys(AUTH_PROFILES);
+const PROFILE_IDS = AUTH_PROFILE_IDS;
 
 function domainMatches(host, domain) {
   const normalizedDomain = domain.toLowerCase().replace(/^www\./, '');
@@ -35,7 +42,7 @@ export function getMetaPath(profileId) {
 }
 
 export function resolveAuthProfile(urlOrSourceId) {
-  if (urlOrSourceId === 'zhihu' || urlOrSourceId === 'weixin') {
+  if (AUTH_PROFILE_IDS.includes(urlOrSourceId)) {
     return urlOrSourceId;
   }
 
@@ -50,6 +57,9 @@ export function resolveAuthProfile(urlOrSourceId) {
 
   for (const profile of Object.values(AUTH_PROFILES)) {
     if (profile.domains.some((domain) => domainMatches(host, domain))) {
+      return profile.id;
+    }
+    if (profile.entranceDomains?.some((domain) => domainMatches(host, domain))) {
       return profile.id;
     }
   }

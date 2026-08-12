@@ -81,6 +81,69 @@ test('POST /api/auth/logout accepts all profiles', async () => {
   }
 });
 
+test('POST /api/auth/login accepts xiaohongshu profile', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-ui-auth-'));
+  const calls = [];
+  const server = createUiServer({
+    cwd: tmp,
+    runAuthLogin: async (profile, options) => {
+      calls.push({ profile, hasConfirm: typeof options?.confirm === 'function' });
+      await options.confirm();
+    }
+  });
+
+  try {
+    const baseUrl = await listen(server);
+    const loginPromise = fetchJson(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      body: { profile: 'xiaohongshu' }
+    });
+
+    await delay(20);
+
+    const confirmResponse = await fetchJson(`${baseUrl}/api/auth/login/confirm`, {
+      method: 'POST',
+      body: { profile: 'xiaohongshu' }
+    });
+    assert.equal(confirmResponse.status, 200);
+
+    const response = await loginPromise;
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.ok, true);
+    assert.deepEqual(calls, [{ profile: 'xiaohongshu', hasConfirm: true }]);
+  } finally {
+    await close(server);
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('POST /api/auth/logout accepts xiaohongshu profile', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-ui-auth-'));
+  const calls = [];
+  const server = createUiServer({
+    cwd: tmp,
+    deleteStorageState: async (profile) => {
+      calls.push(profile);
+    }
+  });
+
+  try {
+    const baseUrl = await listen(server);
+    const response = await fetchJson(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      body: { profile: 'xiaohongshu' }
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.ok, true);
+    assert.deepEqual(calls, ['xiaohongshu']);
+  } finally {
+    await close(server);
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test('POST /api/auth/login stubs runAuthLogin without launching browser', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-ui-auth-'));
   const calls = [];
@@ -236,7 +299,9 @@ test('serves auth settings section in local UI shell', async () => {
     assert.match(page.body, /data-i18n="auth\.title"/);
     assert.match(page.body, /id="loginZhihuButton"/);
     assert.match(page.body, /id="loginWeixinButton"/);
+    assert.match(page.body, /id="loginXiaohongshuButton"/);
     assert.match(page.body, /id="loginConfirmButton"/);
+    assert.match(page.body, /id="logoutXiaohongshuButton"/);
     assert.match(page.body, /id="logoutAllButton"/);
 
     assert.match(app.body, /\/api\/auth\/status/);
@@ -246,6 +311,8 @@ test('serves auth settings section in local UI shell', async () => {
     assert.match(i18n.body, /auth\.title/);
     assert.match(i18n.body, /auth\.loginConfirm/);
     assert.match(i18n.body, /登录知乎/);
+    assert.match(i18n.body, /auth\.xiaohongshu/);
+    assert.match(i18n.body, /登录小红书/);
   } finally {
     await close(server);
     await rm(tmp, { recursive: true, force: true });

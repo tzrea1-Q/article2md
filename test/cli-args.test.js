@@ -87,11 +87,27 @@ test('parses auth login command', () => {
   });
 });
 
+test('parses auth login xiaohongshu command', () => {
+  assert.deepEqual(parseCliArgs(['auth', 'login', 'xiaohongshu']), {
+    command: 'auth',
+    action: 'login',
+    profile: 'xiaohongshu'
+  });
+});
+
 test('parses auth logout command', () => {
   assert.deepEqual(parseCliArgs(['auth', 'logout', 'all']), {
     command: 'auth',
     action: 'logout',
     profile: 'all'
+  });
+});
+
+test('parses auth logout xiaohongshu command', () => {
+  assert.deepEqual(parseCliArgs(['auth', 'logout', 'xiaohongshu']), {
+    command: 'auth',
+    action: 'logout',
+    profile: 'xiaohongshu'
   });
 });
 

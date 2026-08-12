@@ -5,6 +5,7 @@ import { adapter as lilianWeng } from './adapters/lilian-weng.js';
 import { adapter as simonWillison } from './adapters/simon-willison.js';
 import { adapter as zhihu } from './adapters/zhihu.js';
 import { adapter as weixin } from './adapters/weixin.js';
+import { adapter as xiaohongshu } from './adapters/xiaohongshu.js';
 
 const ADAPTERS = [
   anthropic,
@@ -13,7 +14,8 @@ const ADAPTERS = [
   lilianWeng,
   simonWillison,
   zhihu,
-  weixin
+  weixin,
+  xiaohongshu
 ];
 
 const COMMON_REMOVE_SELECTORS = [

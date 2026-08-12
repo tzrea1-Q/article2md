@@ -19,7 +19,8 @@ test('contains the fixed AI source list', () => {
       'jiqizhixin',
       'qbitai',
       'zhihu',
-      'weixin'
+      'weixin',
+      'xiaohongshu'
     ]
   );
 });
@@ -41,7 +42,9 @@ test('identifies fixed sources by canonical URL patterns', () => {
     ['https://zhuanlan.zhihu.com/p/123456', 'zhihu'],
     ['https://www.zhihu.com/p/123456', 'zhihu'],
     ['https://mp.weixin.qq.com/s/abcdef', 'weixin'],
-    ['https://mp.weixin.qq.com/s?__biz=x&mid=1&idx=1&sn=y', 'weixin']
+    ['https://mp.weixin.qq.com/s?__biz=x&mid=1&idx=1&sn=y', 'weixin'],
+    ['https://www.xiaohongshu.com/explore/abc123', 'xiaohongshu'],
+    ['https://www.xiaohongshu.com/discovery/item/abc123', 'xiaohongshu']
   ];
 
   for (const [url, expected] of cases) {
@@ -61,6 +64,7 @@ test('uses stable ASCII names for Chinese sources in manifests', () => {
   assert.equal(identifySource('https://www.qbitai.com/2025/01/123.html').name, 'QbitAI');
   assert.equal(identifySource('https://zhuanlan.zhihu.com/p/123456').name, 'Zhihu');
   assert.equal(identifySource('https://mp.weixin.qq.com/s/abcdef').name, 'Weixin');
+  assert.equal(identifySource('https://www.xiaohongshu.com/explore/abc123').name, 'Xiaohongshu');
 });
 
 test('rejects invalid URLs with a clear error', () => {

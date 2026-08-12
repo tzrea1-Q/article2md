@@ -83,6 +83,12 @@ export const SOURCES = [
     name: 'Weixin',
     domains: ['mp.weixin.qq.com'],
     qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'xiaohongshu',
+    name: 'Xiaohongshu',
+    domains: ['xiaohongshu.com'],
+    qualityWhenMatched: 'exact-ish'
   }
 ];
 

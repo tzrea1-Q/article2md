@@ -46,9 +46,11 @@ const languageButtons = document.querySelectorAll('.language-button');
 const authStatus = document.querySelector('#authStatus');
 const loginZhihuButton = document.querySelector('#loginZhihuButton');
 const loginWeixinButton = document.querySelector('#loginWeixinButton');
+const loginXiaohongshuButton = document.querySelector('#loginXiaohongshuButton');
 const loginConfirmButton = document.querySelector('#loginConfirmButton');
 const logoutZhihuButton = document.querySelector('#logoutZhihuButton');
 const logoutWeixinButton = document.querySelector('#logoutWeixinButton');
+const logoutXiaohongshuButton = document.querySelector('#logoutXiaohongshuButton');
 const logoutAllButton = document.querySelector('#logoutAllButton');
 
 state.language = chooseInitialLanguage({
@@ -137,9 +139,11 @@ forceInput.addEventListener('change', () => {
 
 loginZhihuButton.addEventListener('click', () => runAuthAction('login', 'zhihu'));
 loginWeixinButton.addEventListener('click', () => runAuthAction('login', 'weixin'));
+loginXiaohongshuButton.addEventListener('click', () => runAuthAction('login', 'xiaohongshu'));
 loginConfirmButton.addEventListener('click', () => confirmPendingLogin());
 logoutZhihuButton.addEventListener('click', () => runAuthAction('logout', 'zhihu'));
 logoutWeixinButton.addEventListener('click', () => runAuthAction('logout', 'weixin'));
+logoutXiaohongshuButton.addEventListener('click', () => runAuthAction('logout', 'xiaohongshu'));
 logoutAllButton.addEventListener('click', () => runAuthAction('logout', 'all'));
 
 boot();
@@ -484,7 +488,7 @@ async function refreshAuthStatus() {
 
 function renderAuthStatus() {
   authStatus.innerHTML = state.sessions.map((session) => {
-    const label = session.id === 'zhihu' ? t('auth.zhihu') : t('auth.weixin');
+    const label = t(`auth.${session.id}`);
     const status = session.present ? t('auth.present') : t('auth.absent');
     const savedAt = session.present && session.savedAt
       ? `${t('auth.savedAt')} ${formatSavedAt(session.savedAt)}`
@@ -503,8 +507,10 @@ function updateAuthButtons() {
   const disabled = state.authBusy;
   loginZhihuButton.disabled = disabled;
   loginWeixinButton.disabled = disabled;
+  loginXiaohongshuButton.disabled = disabled;
   logoutZhihuButton.disabled = disabled;
   logoutWeixinButton.disabled = disabled;
+  logoutXiaohongshuButton.disabled = disabled;
   logoutAllButton.disabled = disabled;
   loginConfirmButton.classList.toggle('hidden', !state.pendingLoginProfile);
   loginConfirmButton.disabled = !state.pendingLoginProfile;

@@ -4,13 +4,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runAuthLogin as defaultRunAuthLogin } from '../browser/auth.js';
-import { deleteStorageState as defaultDeleteStorageState, listSessionStatus as defaultListSessionStatus } from '../browser/session.js';
+import {
+  AUTH_PROFILE_IDS,
+  deleteStorageState as defaultDeleteStorageState,
+  listSessionStatus as defaultListSessionStatus
+} from '../browser/session.js';
 import { saveArticle as defaultSaveArticle } from '../archive/save.js';
 import { runBatch as defaultRunBatch } from '../batch.js';
 import { loadConfig } from '../config.js';
 
-const AUTH_PROFILES = new Set(['zhihu', 'weixin', 'all']);
-const LOGIN_PROFILES = new Set(['zhihu', 'weixin']);
+const LOGIN_PROFILES = new Set(AUTH_PROFILE_IDS);
+const AUTH_PROFILES = new Set([...AUTH_PROFILE_IDS, 'all']);
 
 const pendingAuthConfirms = new Map();
 
@@ -232,7 +236,7 @@ function validateAuthLoginPayload(payload) {
   }
 
   if (!LOGIN_PROFILES.has(payload.profile)) {
-    throw new Error('profile must be "zhihu" or "weixin".');
+    throw new Error(`profile must be ${formatProfileList(LOGIN_PROFILES)}.`);
   }
 }
 
@@ -242,8 +246,17 @@ function validateAuthLogoutPayload(payload) {
   }
 
   if (!AUTH_PROFILES.has(payload.profile)) {
-    throw new Error('profile must be "zhihu", "weixin", or "all".');
+    throw new Error(`profile must be ${formatProfileList(AUTH_PROFILES)}.`);
   }
+}
+
+function formatProfileList(profiles) {
+  const values = [...profiles].map((profile) => `"${profile}"`);
+  if (values.length <= 1) {
+    return values[0] ?? '';
+  }
+
+  return `${values.slice(0, -1).join(', ')} or ${values.at(-1)}`;
 }
 
 async function handleArchiveRequest({ request, response, cwd, saveArticle, runBatch }) {

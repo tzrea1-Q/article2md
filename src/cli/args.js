@@ -1,4 +1,8 @@
 import { DEFAULT_CONFIG, normalizeConfig } from '../config.js';
+import { AUTH_PROFILE_IDS } from '../browser/session.js';
+
+const AUTH_PROFILES_USAGE = AUTH_PROFILE_IDS.join('|');
+const AUTH_PROFILES_LIST = AUTH_PROFILE_IDS.join(', ');
 
 export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
   const [command, target, ...rest] = argv;
@@ -52,11 +56,11 @@ function parseAuthCommand(args) {
 
   if (action === 'login') {
     if (!profile) {
-      throw new Error('Usage: article2md auth login <zhihu|weixin>');
+      throw new Error(`Usage: article2md auth login <${AUTH_PROFILES_USAGE}>`);
     }
 
-    if (profile !== 'zhihu' && profile !== 'weixin') {
-      throw new Error(`Unknown auth profile: ${profile}. Use zhihu or weixin.`);
+    if (!AUTH_PROFILE_IDS.includes(profile)) {
+      throw new Error(`Unknown auth profile: ${profile}. Use ${AUTH_PROFILES_LIST}.`);
     }
 
     return { command: 'auth', action: 'login', profile };
@@ -64,11 +68,11 @@ function parseAuthCommand(args) {
 
   if (action === 'logout') {
     if (!profile) {
-      throw new Error('Usage: article2md auth logout <zhihu|weixin|all>');
+      throw new Error(`Usage: article2md auth logout <${AUTH_PROFILES_USAGE}|all>`);
     }
 
-    if (profile !== 'zhihu' && profile !== 'weixin' && profile !== 'all') {
-      throw new Error(`Unknown auth profile: ${profile}. Use zhihu, weixin, or all.`);
+    if (!AUTH_PROFILE_IDS.includes(profile) && profile !== 'all') {
+      throw new Error(`Unknown auth profile: ${profile}. Use ${AUTH_PROFILES_LIST}, or all.`);
     }
 
     return { command: 'auth', action: 'logout', profile };

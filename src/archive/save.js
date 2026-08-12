@@ -9,6 +9,7 @@ import { createArticlePaths } from './paths.js';
 import { buildPreviewHtml } from './preview.js';
 import { renderPage as defaultRenderPage } from '../browser/render.js';
 import { detectLoginWall, detectWeixinExpired } from '../browser/login-wall.js';
+import { detectXiaohongshuVideoNote } from '../browser/xiaohongshu-note.js';
 import {
   resolveAuthProfile,
   readStorageState
@@ -46,8 +47,13 @@ export async function saveArticle({
   const loginWall = detectLoginWall({ html: rendered.html, url: finalUrl, authProfile: profile });
   if (loginWall.blocked) {
     if (loginWall.hint === 'manual') {
+      const verificationLabels = {
+        weixin: 'WeChat',
+        xiaohongshu: 'Xiaohongshu'
+      };
+      const label = verificationLabels[profile] ?? profile;
       throw new Error(
-        `WeChat verification required. Complete verification, then run: article2md auth login weixin`
+        `${label} verification required. Complete verification, then run: article2md auth login ${profile}`
       );
     }
 
@@ -66,6 +72,14 @@ export async function saveArticle({
       throw new Error(`WeChat article link expired or deleted: ${expiry.reason}`);
     }
   }
+
+  if (profile === 'xiaohongshu') {
+    const videoNote = detectXiaohongshuVideoNote({ html: rendered.html, url: finalUrl });
+    if (videoNote.isVideo) {
+      throw new Error('Xiaohongshu video notes are not supported in this version.');
+    }
+  }
+
   const source = identifySource(finalUrl);
   onProgress(2, 4, 'Extracting article');
   const article = extractArticle({ html: rendered.html, url: finalUrl, sourceId: source.id });
@@ -211,6 +225,8 @@ async function buildImageHeaders({ profile, finalUrl, usedSession }) {
     headers.Referer = 'https://mp.weixin.qq.com/';
   } else if (profile === 'zhihu') {
     headers.Referer = finalUrl;
+  } else if (profile === 'xiaohongshu') {
+    headers.Referer = 'https://www.xiaohongshu.com/';
   }
 
   let storageState = null;

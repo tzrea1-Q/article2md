@@ -31,6 +31,7 @@ The project gives special handling to these public AI sources:
 - QbitAI
 - Zhihu (`zhihu.com`, `zhuanlan.zhihu.com`) — column/article adapter
 - WeChat Official Accounts (`mp.weixin.qq.com`) — article adapter
+- Xiaohongshu (`xiaohongshu.com`, `xhslink.com`) — note/article adapter; video notes are not supported
 
 ## Install
 
@@ -112,13 +113,14 @@ articles/
 - `dry-run`: planned output was computed without writing article files
 - `failed`: this URL failed, but the remaining URLs continued
 
-## Session Auth (Zhihu & WeChat)
+## Session Auth (Zhihu, WeChat & Xiaohongshu)
 
-Some Zhihu and WeChat articles need a logged-in browser session. Log in once in a headed Chromium window; archive commands reuse the saved Playwright `storageState`.
+Some Zhihu, WeChat, and Xiaohongshu pages need a logged-in browser session. Log in once in a headed Chromium window; archive commands reuse the saved Playwright `storageState`. Short links (`xhslink.com`) follow redirects in the same browser context before extraction.
 
 ```powershell
 node .\src\index.js auth login zhihu
 node .\src\index.js auth login weixin
+node .\src\index.js auth login xiaohongshu
 node .\src\index.js auth status
 node .\src\index.js auth logout zhihu
 node .\src\index.js auth logout all
@@ -130,6 +132,7 @@ Session files are stored per profile under:
 ~/.article2md/sessions/
   zhihu/storageState.json
   weixin/storageState.json
+  xiaohongshu/storageState.json
 ```
 
 Override the directory with `ARTICLE2MD_SESSIONS_DIR`. Session files contain cookies and must not be committed.
@@ -140,10 +143,14 @@ Headed login is not run in CI. After `npx playwright install chromium`:
 
 ```text
 1. node .\src\index.js auth login zhihu
-2. node .\src\index.js auth status
-3. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
-4. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
-5. node .\src\index.js auth logout all
+2. node .\src\index.js auth login weixin
+3. node .\src\index.js auth login xiaohongshu
+4. node .\src\index.js auth status
+5. node .\src\index.js save "https://zhuanlan.zhihu.com/p/..." --out ./articles
+6. node .\src\index.js save "https://mp.weixin.qq.com/s/..." --out ./articles
+7. node .\src\index.js save "https://www.xiaohongshu.com/explore/..." --out ./articles
+8. node .\src\index.js save "https://xhslink.com/m/..." --out ./articles
+9. node .\src\index.js auth logout all
 ```
 
 ## Configuration
@@ -185,7 +192,7 @@ docs/         Design notes and implementation plans
 
 ## Security
 
-This tool archives pages you can already open in your browser. For Zhihu and WeChat Official Accounts, you may save a local Playwright `storageState` after logging in manually.
+This tool archives pages you can already open in your browser. For Zhihu, WeChat Official Accounts, and Xiaohongshu, you may save a local Playwright `storageState` after logging in manually.
 
 | Allowed | Forbidden |
 |---------|-----------|
