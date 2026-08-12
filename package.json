@@ -1,6 +1,6 @@
 {
   "name": "article2md",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Archive web articles — WeChat, Zhihu, Xiaohongshu, or any URL — as clean Markdown with local images. Built for Obsidian and LLM workflows.",
   "type": "module",
   "license": "MIT",

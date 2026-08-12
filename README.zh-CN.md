@@ -152,16 +152,18 @@ quality: "exact-ish"
 
 以下来源会应用专门的抽取规则，其他公开网页走通用文章提取流程：
 
-Anthropic、OpenAI、Google DeepMind、Google Research、Hugging Face、Microsoft Research、Berkeley AI Research、Lilian Weng、Chip Huyen、Simon Willison、机器之心、量子位、知乎、微信公众号、小红书。
+Anthropic、OpenAI、Google DeepMind、Google Research、Hugging Face、Microsoft Research、Berkeley AI Research、Lilian Weng、Chip Huyen、Simon Willison、机器之心、量子位、知乎、微信公众号、小红书、Medium、Substack。
+
+希望支持某个网站？[提交来源请求](https://github.com/tzrea1-Q/article2md/issues/new?template=source_request.yml)，或者参考 [CONTRIBUTING.md](CONTRIBUTING.md) 自己动手加一个。
 
 页面导航、广告、页脚、推荐内容、弹窗和评论等页面外壳会被有意忽略。
 
-## 会话登录（知乎、微信、小红书）
+## 会话登录（知乎、微信、小红书、Medium、Substack）
 
-部分文章需要已登录的浏览器会话。在带界面的 Chromium 中登录一次，之后的归档命令会复用保存的 Playwright `storageState`：
+部分文章需要已登录的浏览器会话——知乎登录墙、微信验证、小红书笔记、Medium 会员文章、Substack 付费内容，以及对自动化浏览器弹验证的站点。在带界面的 Chromium 中登录一次，之后的归档命令会复用保存的 Playwright `storageState`：
 
 ```bash
-article2md auth login zhihu        # 或 weixin / xiaohongshu
+article2md auth login zhihu        # 或 weixin / xiaohongshu / medium / substack
 article2md auth status
 article2md auth logout all
 ```
