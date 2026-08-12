@@ -39,6 +39,12 @@ test('saves markdown, original HTML, assets, and manifest', async () => {
     const originalHtml = await readFile(path.join(result.articleDir, 'original.html'), 'utf8');
     const previewHtml = await readFile(path.join(result.articleDir, 'preview.html'), 'utf8');
 
+    assert.match(markdown, /^---\n/);
+    assert.match(markdown, /^title: "Demo Archive"$/m);
+    assert.match(markdown, /^source: "https:\/\/www\.anthropic\.com\/research\/demo"$/m);
+    assert.match(markdown, /^site: "Anthropic"$/m);
+    assert.match(markdown, /^saved: "2026-06-10T08:00:00\.000Z"$/m);
+    assert.match(markdown, /^quality: "exact-ish"$/m);
     assert.match(markdown, /^# Demo Archive/m);
     assert.match(markdown, /<img src="\.\/assets\/001-image-[a-z0-9]+\.png" alt="Diagram" \/>/);
     assert.match(originalHtml, /Demo Archive/);
@@ -56,6 +62,25 @@ test('saves markdown, original HTML, assets, and manifest', async () => {
     assert.equal(manifest.metrics.failedImageCount, 0);
     assert.equal(manifest.capturedAt, '2026-06-10T08:00:00.000Z');
     await assert.rejects(() => access(path.join(result.articleDir, 'diagnostics.json')), /ENOENT/);
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('frontMatter: false writes markdown without a YAML block', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-'));
+  try {
+    const result = await saveArticle({
+      ...saveOptions({
+        outDir: tmp,
+        paragraph: 'This article explains front matter opt-out in enough detail to pass checks.'
+      }),
+      frontMatter: false
+    });
+
+    const markdown = await readFile(path.join(result.articleDir, 'index.md'), 'utf8');
+    assert.match(markdown, /^# Demo Archive/);
+    assert.doesNotMatch(markdown, /^---/);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

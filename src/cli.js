@@ -1,5 +1,8 @@
 import path from 'node:path';
-import { saveArticle as defaultSaveArticle } from './archive/save.js';
+import {
+  saveArticle as defaultSaveArticle,
+  captureArticleMarkdown as defaultCaptureArticleMarkdown
+} from './archive/save.js';
 import { runBatch as defaultRunBatch } from './batch.js';
 import { startUiServer as defaultStartUiServer } from './ui/server.js';
 import { loadConfig } from './config.js';
@@ -9,17 +12,21 @@ import {
   runAuthLogout as defaultRunAuthLogout
 } from './browser/auth.js';
 import { parseCliArgs } from './cli/args.js';
+import { readClipboardText as defaultReadClipboard } from './cli/clipboard.js';
 import { createProgressReporter, formatCliError } from './cli/progress.js';
 
 export async function runCli(argv = process.argv.slice(2), {
   cwd = process.cwd(),
   write = console.log,
+  writeError = console.error,
   saveArticle = defaultSaveArticle,
+  captureArticleMarkdown = defaultCaptureArticleMarkdown,
   runBatch = defaultRunBatch,
   startUiServer = defaultStartUiServer,
   runAuthLogin = defaultRunAuthLogin,
   runAuthStatus = defaultRunAuthStatus,
-  runAuthLogout = defaultRunAuthLogout
+  runAuthLogout = defaultRunAuthLogout,
+  readClipboard = defaultReadClipboard
 } = {}) {
   const firstArg = argv[0];
 
@@ -82,6 +89,7 @@ export async function runCli(argv = process.argv.slice(2), {
         force: command.force,
         skipExisting: command.skipExisting,
         dryRun: command.dryRun,
+        frontMatter: command.frontMatter,
         imageRetries: command.imageRetries,
         imageTimeoutMs: command.imageTimeoutMs,
         onProgress: (event) => reportBatchProgress(event, write)
@@ -92,12 +100,30 @@ export async function runCli(argv = process.argv.slice(2), {
       return 0;
     }
 
-    const result = await saveArticle({
+    const url = await resolveSaveUrl({
       url: command.url,
+      readClipboard,
+      // In stdout mode, keep stdout clean for the Markdown payload.
+      notify: command.stdout ? writeError : write
+    });
+
+    if (command.stdout) {
+      const result = await captureArticleMarkdown({
+        url,
+        frontMatter: command.frontMatter
+      });
+
+      write(result.markdown.trimEnd());
+      return 0;
+    }
+
+    const result = await saveArticle({
+      url,
       outDir,
       force: command.force,
       skipExisting: command.skipExisting,
       dryRun: command.dryRun,
+      frontMatter: command.frontMatter,
       imageRetries: command.imageRetries,
       imageTimeoutMs: command.imageTimeoutMs,
       onProgress: (current, total, label) => reporter.step(current, total, label)
@@ -109,6 +135,28 @@ export async function runCli(argv = process.argv.slice(2), {
   } catch (error) {
     throw new Error(formatCliError(error));
   }
+}
+
+async function resolveSaveUrl({ url, readClipboard, notify }) {
+  if (url) {
+    return url;
+  }
+
+  let clipboardText = '';
+  try {
+    clipboardText = (await readClipboard()).trim();
+  } catch (error) {
+    throw new Error(`No URL was given and the clipboard could not be read. ${error.message}`);
+  }
+
+  if (!/^https?:\/\/\S+$/i.test(clipboardText)) {
+    throw new Error(
+      'No URL was given and the clipboard does not contain an http(s) URL. Copy an article link first, or run: article2md save <url>'
+    );
+  }
+
+  notify(`Using URL from clipboard: ${clipboardText}`);
+  return clipboardText;
 }
 
 function waitForShutdown(server) {
@@ -149,10 +197,10 @@ function formatBatchSummary(result) {
 }
 
 function printHelp(write) {
-  write(`article2md
+  write(`article2md — archive web articles as clean Markdown with local images.
 
 Usage:
-  article2md save <url> [options]
+  article2md save [url] [options]     Save one article. Without a URL, reads your clipboard.
   article2md batch <url-file> [options]
   article2md ui [--port <port>]
   article2md auth login <zhihu|weixin|xiaohongshu>
@@ -161,6 +209,8 @@ Usage:
 
 Options:
   -o, --out <directory>          Output directory. Defaults to "articles".
+  --stdout                      Print Markdown to stdout instead of writing files (save only).
+  --no-front-matter             Skip the YAML front matter block in the Markdown output.
   --force                       Overwrite an existing article directory.
   --skip-existing               Skip when the article directory already exists.
   --dry-run                     Show the planned output path without writing files.
@@ -168,12 +218,13 @@ Options:
   --image-timeout-ms <ms>       Image download timeout. Defaults to 15000.
   --port <port>                 UI server port. Defaults to 4312.
 
-Example:
-  article2md save "https://www.anthropic.com/research/building-effective-agents" --out "E:\\LLMwiki\\articles"
-  article2md batch ".\\urls.txt" --out "E:\\LLMwiki\\articles" --skip-existing
-  article2md ui --port 4312
+Examples:
+  article2md save "https://www.anthropic.com/research/building-effective-agents"
+  article2md save                                  # uses the URL on your clipboard
+  article2md save "https://mp.weixin.qq.com/s/..." --out ~/notes/articles
+  article2md save "https://example.com/post" --stdout
+  article2md batch urls.txt --skip-existing
+  article2md ui
   article2md auth login zhihu
-  article2md auth status
-  article2md auth logout all
 `);
 }

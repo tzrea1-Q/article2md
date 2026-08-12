@@ -6,6 +6,7 @@ export const DEFAULT_CONFIG = {
   force: false,
   skipExisting: false,
   dryRun: false,
+  frontMatter: true,
   imageRetries: 1,
   imageTimeoutMs: 15000
 };

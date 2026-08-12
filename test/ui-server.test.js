@@ -65,6 +65,7 @@ test('GET /api/config returns normalized project defaults', async () => {
       force: false,
       skipExisting: true,
       dryRun: false,
+      frontMatter: true,
       imageRetries: 1,
       imageTimeoutMs: 15000
     });

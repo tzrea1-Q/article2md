@@ -23,21 +23,35 @@ export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
     throw new Error(`Unknown command: ${command}`);
   }
 
-  if (!target) {
-    throw new Error(command === 'save'
-      ? 'Usage: article2md save <url> --out <directory>'
-      : 'Usage: article2md batch <url-file> --out <directory>');
+  const targetIsOption = typeof target === 'string' && target.startsWith('-');
+  const positional = !target || targetIsOption ? null : target;
+  const optionArgs = [
+    ...(targetIsOption ? [target] : []),
+    ...rest
+  ].filter((arg) => arg !== undefined);
+
+  if (command === 'batch' && !positional) {
+    throw new Error('Usage: article2md batch <url-file> --out <directory>');
   }
 
-  const options = parseSharedOptions(rest, defaults);
+  const options = parseSharedOptions(optionArgs, defaults);
+
+  if (command === 'batch' && options.stdout) {
+    throw new Error('--stdout is only supported with "save".');
+  }
+
+  if (options.stdout && options.sawDryRun) {
+    throw new Error('Cannot use --stdout with --dry-run.');
+  }
 
   return {
     command,
-    ...(command === 'save' ? { url: target } : { file: target }),
+    ...(command === 'save' ? { url: positional, stdout: options.stdout } : { file: positional }),
     out: options.out,
     force: options.force,
     skipExisting: options.skipExisting,
     dryRun: options.dryRun,
+    frontMatter: options.frontMatter,
     imageRetries: options.imageRetries,
     imageTimeoutMs: options.imageTimeoutMs
   };
@@ -104,6 +118,8 @@ function parseUiCommand(args) {
 
 function parseSharedOptions(args, defaults) {
   const options = normalizeConfig(defaults);
+  options.stdout = false;
+  options.sawDryRun = false;
   let sawForce = false;
   let sawSkipExisting = false;
 
@@ -113,6 +129,16 @@ function parseSharedOptions(args, defaults) {
     if (arg === '--out' || arg === '-o') {
       options.out = requireValue(args, index, arg);
       index += 1;
+      continue;
+    }
+
+    if (arg === '--stdout') {
+      options.stdout = true;
+      continue;
+    }
+
+    if (arg === '--no-front-matter') {
+      options.frontMatter = false;
       continue;
     }
 
@@ -132,6 +158,7 @@ function parseSharedOptions(args, defaults) {
 
     if (arg === '--dry-run') {
       options.dryRun = true;
+      options.sawDryRun = true;
       continue;
     }
 

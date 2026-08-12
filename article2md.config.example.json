@@ -1,8 +1,9 @@
 {
   "out": "articles",
-  "force": false,
   "skipExisting": false,
+  "force": false,
   "dryRun": false,
+  "frontMatter": true,
   "imageRetries": 1,
   "imageTimeoutMs": 15000
 }

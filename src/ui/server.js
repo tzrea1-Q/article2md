@@ -326,6 +326,7 @@ async function buildArchiveOptions({ cwd, payload }) {
     force: Boolean(payload.force ?? config.force),
     skipExisting: Boolean(payload.skipExisting ?? config.skipExisting),
     dryRun: Boolean(payload.dryRun ?? config.dryRun),
+    frontMatter: Boolean(payload.frontMatter ?? config.frontMatter),
     imageRetries: normalizeInteger(payload.imageRetries, config.imageRetries, 'imageRetries', 0),
     imageTimeoutMs: normalizeInteger(payload.imageTimeoutMs, config.imageTimeoutMs, 'imageTimeoutMs', 1)
   };
