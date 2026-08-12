@@ -263,6 +263,21 @@ test('runCli starts the local UI server', async () => {
   }
 });
 
+test('runCli starts the MCP server with the requested default out', async () => {
+  const calls = [];
+  const exitCode = await runCli(['mcp', '--out', '/notes/articles'], {
+    cwd: '/base',
+    write: () => {},
+    startMcpServer: async (options) => {
+      calls.push(options);
+      return { server: { close() {} } };
+    }
+  });
+
+  assert.equal(exitCode, 0);
+  assert.deepEqual(calls, [{ cwd: '/base', out: '/notes/articles' }]);
+});
+
 test('runCli formats common errors with hints', async () => {
   const lines = [];
 
