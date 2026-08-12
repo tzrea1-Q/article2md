@@ -27,8 +27,8 @@ export function createMcpServer({
       description: [
         'Archive a web article as clean Markdown with locally downloaded images.',
         'Writes a folder containing index.md (with YAML front matter), manifest.json, original.html, preview.html, and assets/.',
-        'Handles WeChat Official Accounts (mp.weixin.qq.com), Zhihu, Xiaohongshu, and any public article URL.',
-        'Login-walled pages need a one-time "article2md auth login <zhihu|weixin|xiaohongshu>" in a terminal first; use auth_status to check.'
+        'Handles WeChat Official Accounts (mp.weixin.qq.com), Zhihu, Xiaohongshu, Medium, Substack, and any public article URL.',
+        'Login-walled pages need a one-time "article2md auth login <profile>" in a terminal first; use auth_status to check.'
       ].join(' '),
       inputSchema: {
         url: z.string().url().describe('The article URL to archive'),
@@ -107,7 +107,7 @@ export function createMcpServer({
     {
       title: 'Auth status',
       description: [
-        'List which login sessions (zhihu, weixin, xiaohongshu) are saved locally.',
+        'List which login sessions (zhihu, weixin, xiaohongshu, medium, substack) are saved locally.',
         'Sessions are needed to archive login-walled articles.',
         'To log in, the user must run "article2md auth login <profile>" in a terminal (a browser window opens for manual login).'
       ].join(' '),

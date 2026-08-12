@@ -234,9 +234,9 @@ Usage:
   article2md batch <url-file> [options]
   article2md ui [--port <port>]
   article2md mcp [--out <directory>]  Run an MCP server (stdio) for AI agents like Cursor and Claude.
-  article2md auth login <zhihu|weixin|xiaohongshu>
+  article2md auth login <zhihu|weixin|xiaohongshu|medium|substack>
   article2md auth status
-  article2md auth logout <zhihu|weixin|xiaohongshu|all>
+  article2md auth logout <profile|all>
 
 Options:
   -o, --out <directory>          Output directory. Defaults to "articles".

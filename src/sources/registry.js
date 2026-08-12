@@ -89,6 +89,18 @@ export const SOURCES = [
     name: 'Xiaohongshu',
     domains: ['xiaohongshu.com'],
     qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'medium',
+    name: 'Medium',
+    domains: ['medium.com'],
+    qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'substack',
+    name: 'Substack',
+    domains: ['substack.com'],
+    qualityWhenMatched: 'exact-ish'
   }
 ];
 

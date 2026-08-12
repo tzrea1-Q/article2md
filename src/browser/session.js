@@ -18,6 +18,16 @@ export const AUTH_PROFILES = {
     domains: ['xiaohongshu.com'],
     loginUrl: 'https://www.xiaohongshu.com',
     entranceDomains: ['xhslink.com']
+  },
+  medium: {
+    id: 'medium',
+    domains: ['medium.com'],
+    loginUrl: 'https://medium.com/m/signin'
+  },
+  substack: {
+    id: 'substack',
+    domains: ['substack.com'],
+    loginUrl: 'https://substack.com/sign-in'
   }
 };
 
