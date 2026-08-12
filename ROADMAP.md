@@ -1,0 +1,32 @@
+# Roadmap
+
+This roadmap tracks where article2md is heading. Items move up when users ask for them — open an issue if something here matters to you.
+
+## v0.2 (current)
+
+- Xiaohongshu source with session auth
+- YAML front matter in `index.md` for Obsidian/Logseq
+- `--stdout` mode for LLM pipelines
+- Clipboard URL fallback (`article2md save` with no arguments)
+- npm distribution (`npm install -g article2md`)
+
+## v0.3 (next)
+
+- **MCP server** — `article2md mcp` exposing `save_article` / `capture_markdown` tools, so agents like Cursor, Claude, and other MCP clients can archive articles mid-conversation.
+- **Medium and Substack adapters** — the two most-requested English sources with member-only content patterns.
+- **Single-file export** — `--single-file` writing one `.md` beside your notes instead of a folder, with images inlined or kept remote.
+
+## Later
+
+- Clipboard watch mode: keep the tool running, archive every article URL you copy
+- RSS/Atom feed input for `batch`
+- EPUB / PDF export
+- Obsidian plugin wrapping the local UI
+- Browser extension companion (send current tab to a running `article2md ui`)
+- Full-text search across an archive directory
+
+## Non-goals
+
+- Storing passwords or automating logins
+- Bypassing captchas, paywalls, or anti-bot systems
+- Cloud service — article2md stays local-first
