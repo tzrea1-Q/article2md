@@ -15,6 +15,10 @@ export function parseCliArgs(argv, defaults = DEFAULT_CONFIG) {
     return parseUiCommand([target, ...rest].filter((arg) => arg !== undefined));
   }
 
+  if (command === 'mcp') {
+    return parseMcpCommand([target, ...rest].filter((arg) => arg !== undefined));
+  }
+
   if (command === 'auth') {
     return parseAuthCommand([target, ...rest].filter((arg) => arg !== undefined));
   }
@@ -93,6 +97,27 @@ function parseAuthCommand(args) {
   }
 
   throw new Error(`Unknown auth action: ${action}`);
+}
+
+function parseMcpCommand(args) {
+  const options = {
+    command: 'mcp',
+    out: null
+  };
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+
+    if (arg === '--out' || arg === '-o') {
+      options.out = requireValue(args, index, arg);
+      index += 1;
+      continue;
+    }
+
+    throw new Error(`Unknown option: ${arg}`);
+  }
+
+  return options;
 }
 
 function parseUiCommand(args) {

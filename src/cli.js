@@ -13,6 +13,7 @@ import {
 } from './browser/auth.js';
 import { parseCliArgs } from './cli/args.js';
 import { readClipboardText as defaultReadClipboard } from './cli/clipboard.js';
+import { startMcpServer as defaultStartMcpServer } from './mcp/server.js';
 import { createProgressReporter, formatCliError } from './cli/progress.js';
 
 export async function runCli(argv = process.argv.slice(2), {
@@ -23,6 +24,7 @@ export async function runCli(argv = process.argv.slice(2), {
   captureArticleMarkdown = defaultCaptureArticleMarkdown,
   runBatch = defaultRunBatch,
   startUiServer = defaultStartUiServer,
+  startMcpServer = defaultStartMcpServer,
   runAuthLogin = defaultRunAuthLogin,
   runAuthStatus = defaultRunAuthStatus,
   runAuthLogout = defaultRunAuthLogout,
@@ -57,6 +59,19 @@ export async function runCli(argv = process.argv.slice(2), {
 
       if (startUiServer === defaultStartUiServer) {
         await waitForShutdown(result.server);
+      }
+
+      return 0;
+    }
+
+    if (command.command === 'mcp') {
+      const { server } = await startMcpServer({
+        cwd,
+        out: command.out
+      });
+
+      if (startMcpServer === defaultStartMcpServer) {
+        await waitForMcpShutdown(server);
       }
 
       return 0;
@@ -170,6 +185,21 @@ function waitForShutdown(server) {
   });
 }
 
+function waitForMcpShutdown(server) {
+  return new Promise((resolve) => {
+    const shutdown = () => {
+      Promise.resolve(server.close())
+        .catch(() => {})
+        .finally(resolve);
+    };
+
+    // The MCP client owns the process: it closes stdin (or sends a signal) to stop the server.
+    process.stdin.once('end', shutdown);
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  });
+}
+
 function reportBatchProgress(event, write) {
   if (event.type === 'item-start') {
     write(`[${event.index}/${event.total}] ${event.url}`);
@@ -203,6 +233,7 @@ Usage:
   article2md save [url] [options]     Save one article. Without a URL, reads your clipboard.
   article2md batch <url-file> [options]
   article2md ui [--port <port>]
+  article2md mcp [--out <directory>]  Run an MCP server (stdio) for AI agents like Cursor and Claude.
   article2md auth login <zhihu|weixin|xiaohongshu>
   article2md auth status
   article2md auth logout <zhihu|weixin|xiaohongshu|all>

@@ -116,6 +116,15 @@ test('parses ui command with port option', () => {
   );
 });
 
+test('parses mcp command with optional out directory', () => {
+  assert.deepEqual(parseCliArgs(['mcp']), { command: 'mcp', out: null });
+  assert.deepEqual(parseCliArgs(['mcp', '--out', '/notes/articles']), {
+    command: 'mcp',
+    out: '/notes/articles'
+  });
+  assert.throws(() => parseCliArgs(['mcp', '--port', '1']), /Unknown option/);
+});
+
 test('parses auth status command', () => {
   assert.deepEqual(parseCliArgs(['auth', 'status']), { command: 'auth', action: 'status' });
 });

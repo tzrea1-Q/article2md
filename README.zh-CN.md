@@ -89,6 +89,33 @@ https://openai.com/research/
 https://example.com/article#section
 ```
 
+## 配合 AI Agent 使用（MCP）
+
+article2md 内置 [MCP](https://modelcontextprotocol.io) 服务器，Cursor、Claude Code、Claude Desktop 等 Agent 可以在对话中直接帮你归档文章——说一句"把这篇文章存进我的知识库"就行。
+
+添加到你的 MCP 配置（如 `~/.cursor/mcp.json` 或 Claude Desktop 的 `claude_desktop_config.json`）：
+
+```json
+{
+  "mcpServers": {
+    "article2md": {
+      "command": "npx",
+      "args": ["-y", "article2md", "mcp", "--out", "/absolute/path/to/your/articles"]
+    }
+  }
+}
+```
+
+如果已全局安装，也可以用 `"command": "article2md", "args": ["mcp", "--out", "..."]`。
+
+提供的工具：
+
+- `save_article` —— 把 URL 归档为 Markdown + 本地图片，写入你的文章目录
+- `read_article` —— 返回文章的干净 Markdown 文本，不写任何文件
+- `auth_status` —— 查看本地保存了哪些登录会话（zhihu / weixin / xiaohongshu）
+
+`--out` 设置默认输出目录（支持 `~` 展开），Agent 每次调用时也可以覆盖。登录墙来源仍需在终端里登录一次：`article2md auth login <profile>`。
+
 ## 输出结构
 
 每篇文章一个目录。含中文的标题会保留汉字作为目录名；纯英文标题使用 ASCII slug。
@@ -182,9 +209,9 @@ node ./src/index.js save "https://example.com/article"
 
 亮点（详见 [ROADMAP.md](ROADMAP.md)）：
 
-- MCP server：让 Cursor、Claude 等 Agent 直接调用 `save_article` 工具
 - Medium / Substack 适配器
 - 单文件导出和剪贴板监听模式
+- RSS/Atom 订阅源批量归档
 
 ## 贡献
 
