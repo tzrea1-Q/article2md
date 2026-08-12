@@ -18,6 +18,7 @@ export async function runBatch({
   force = false,
   skipExisting = false,
   dryRun = false,
+  frontMatter = true,
   imageRetries = 1,
   imageTimeoutMs = 15000,
   now = () => new Date(),
@@ -53,6 +54,7 @@ export async function runBatch({
         force,
         skipExisting,
         dryRun,
+        frontMatter,
         imageRetries,
         imageTimeoutMs,
         onProgress: (current, total, label) => onProgress({

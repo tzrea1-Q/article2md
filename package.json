@@ -1,7 +1,7 @@
 {
   "name": "article2md",
-  "version": "0.1.0",
-  "description": "Archive public articles as semantic Markdown with local images.",
+  "version": "0.2.0",
+  "description": "Archive web articles — WeChat, Zhihu, Xiaohongshu, or any URL — as clean Markdown with local images. Built for Obsidian and LLM workflows.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -9,8 +9,27 @@
     "archive",
     "markdown",
     "playwright",
-    "ai"
+    "ai",
+    "obsidian",
+    "web-clipper",
+    "clipper",
+    "scraper",
+    "readability",
+    "llm",
+    "knowledge-base",
+    "wechat",
+    "weixin",
+    "zhihu",
+    "xiaohongshu"
   ],
+  "homepage": "https://github.com/tzrea1-Q/article2md#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tzrea1-Q/article2md.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tzrea1-Q/article2md/issues"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
@@ -28,7 +47,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node ./src/index.js ui",
-    "ui": "node ./src/index.js ui"
+    "ui": "node ./src/index.js ui",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

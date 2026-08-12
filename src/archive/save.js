@@ -16,6 +16,8 @@ import {
 } from '../browser/session.js';
 import { evaluateArchiveQuality } from '../quality/checks.js';
 import { writeDiagnostics } from './diagnostics.js';
+import { buildFrontMatter } from './front-matter.js';
+import { PACKAGE_VERSION } from '../version.js';
 
 export async function saveArticle({
   url,
@@ -26,6 +28,7 @@ export async function saveArticle({
   force = false,
   skipExisting = false,
   dryRun = false,
+  frontMatter = true,
   imageRetries = 1,
   imageTimeoutMs = 15000,
   onProgress = () => {}
@@ -39,50 +42,11 @@ export async function saveArticle({
   }
 
   onProgress(1, 4, 'Rendering page');
-  const authProfile = resolveAuthProfile(url);
-  const rendered = await renderPage(url, { authProfile });
-  const finalUrl = rendered.finalUrl || url;
-  const profile = rendered.authProfile ?? authProfile;
-
-  const loginWall = detectLoginWall({ html: rendered.html, url: finalUrl, authProfile: profile });
-  if (loginWall.blocked) {
-    if (loginWall.hint === 'manual') {
-      const verificationLabels = {
-        weixin: 'WeChat',
-        xiaohongshu: 'Xiaohongshu'
-      };
-      const label = verificationLabels[profile] ?? profile;
-      throw new Error(
-        `${label} verification required. Complete verification, then run: article2md auth login ${profile}`
-      );
-    }
-
-    if (rendered.usedSession) {
-      throw new Error(
-        `${profile} session expired or invalid. Run: article2md auth login ${profile}`
-      );
-    }
-
-    throw new Error(`${profile} login required. Run: article2md auth login ${profile}`);
-  }
-
-  if (profile === 'weixin') {
-    const expiry = detectWeixinExpired({ html: rendered.html, url: finalUrl });
-    if (expiry.expired) {
-      throw new Error(`WeChat article link expired or deleted: ${expiry.reason}`);
-    }
-  }
-
-  if (profile === 'xiaohongshu') {
-    const videoNote = detectXiaohongshuVideoNote({ html: rendered.html, url: finalUrl });
-    if (videoNote.isVideo) {
-      throw new Error('Xiaohongshu video notes are not supported in this version.');
-    }
-  }
-
-  const source = identifySource(finalUrl);
-  onProgress(2, 4, 'Extracting article');
-  const article = extractArticle({ html: rendered.html, url: finalUrl, sourceId: source.id });
+  const { rendered, finalUrl, profile, source, article } = await renderAndExtract({
+    url,
+    renderPage,
+    onExtractStart: () => onProgress(2, 4, 'Extracting article')
+  });
   const paths = createArticlePaths({ outDir, title: article.title, url: finalUrl });
 
   const articleDirExists = await exists(paths.articleDir);
@@ -153,6 +117,7 @@ export async function saveArticle({
     ...qualityResult.warnings
   ]);
   const quality = warnings.length ? 'needs-review' : qualityResult.quality;
+  const capturedAt = now().toISOString();
 
   const manifest = {
     url,
@@ -166,7 +131,7 @@ export async function saveArticle({
     },
     adapter: article.adapter,
     quality,
-    capturedAt: now().toISOString(),
+    capturedAt,
     warnings,
     textLength: article.textLength,
     images: imageResult.images,
@@ -180,13 +145,25 @@ export async function saveArticle({
     },
     generator: {
       name: 'article2md',
-      version: '0.1.0'
+      version: PACKAGE_VERSION
     }
   };
 
+  const frontMatterBlock = frontMatter
+    ? buildFrontMatter({
+      title: article.title,
+      url: finalUrl,
+      siteName: source.id === 'generic' ? null : source.name,
+      author: article.byline,
+      savedAt: capturedAt,
+      quality
+    })
+    : '';
+  const finalMarkdown = frontMatterBlock + markdown;
+
   onProgress(4, 4, 'Writing archive');
   await writeFile(paths.originalHtmlPath, rendered.html, 'utf8');
-  await writeFile(paths.markdownPath, markdown, 'utf8');
+  await writeFile(paths.markdownPath, finalMarkdown, 'utf8');
   await writeFile(
     paths.previewHtmlPath,
     buildPreviewHtml({ title: article.title, bodyHtml: localizedHtml }),
@@ -200,9 +177,89 @@ export async function saveArticle({
   return {
     ...paths,
     manifest,
-    markdown,
+    markdown: finalMarkdown,
     originalHtmlPath: paths.originalHtmlPath
   };
+}
+
+export async function captureArticleMarkdown({
+  url,
+  renderPage = defaultRenderPage,
+  now = () => new Date(),
+  frontMatter = true
+}) {
+  if (!url) {
+    throw new Error('A URL is required.');
+  }
+
+  const { finalUrl, source, article } = await renderAndExtract({ url, renderPage });
+  const markdown = htmlToMarkdown(article.contentHtml);
+
+  const frontMatterBlock = frontMatter
+    ? buildFrontMatter({
+      title: article.title,
+      url: finalUrl,
+      siteName: source.id === 'generic' ? null : source.name,
+      author: article.byline,
+      savedAt: now().toISOString()
+    })
+    : '';
+
+  return {
+    markdown: frontMatterBlock + markdown,
+    article,
+    source,
+    finalUrl
+  };
+}
+
+async function renderAndExtract({ url, renderPage, onExtractStart = () => {} }) {
+  const authProfile = resolveAuthProfile(url);
+  const rendered = await renderPage(url, { authProfile });
+  const finalUrl = rendered.finalUrl || url;
+  const profile = rendered.authProfile ?? authProfile;
+
+  const loginWall = detectLoginWall({ html: rendered.html, url: finalUrl, authProfile: profile });
+  if (loginWall.blocked) {
+    if (loginWall.hint === 'manual') {
+      const verificationLabels = {
+        weixin: 'WeChat',
+        xiaohongshu: 'Xiaohongshu'
+      };
+      const label = verificationLabels[profile] ?? profile;
+      throw new Error(
+        `${label} verification required. Complete verification, then run: article2md auth login ${profile}`
+      );
+    }
+
+    if (rendered.usedSession) {
+      throw new Error(
+        `${profile} session expired or invalid. Run: article2md auth login ${profile}`
+      );
+    }
+
+    throw new Error(`${profile} login required. Run: article2md auth login ${profile}`);
+  }
+
+  if (profile === 'weixin') {
+    const expiry = detectWeixinExpired({ html: rendered.html, url: finalUrl });
+    if (expiry.expired) {
+      throw new Error(`WeChat article link expired or deleted: ${expiry.reason}`);
+    }
+  }
+
+  if (profile === 'xiaohongshu') {
+    const videoNote = detectXiaohongshuVideoNote({ html: rendered.html, url: finalUrl });
+    if (videoNote.isVideo) {
+      throw new Error('Xiaohongshu video notes are not supported in this version.');
+    }
+  }
+
+  const source = identifySource(finalUrl);
+  onExtractStart();
+  const article = extractArticle({ html: rendered.html, url: finalUrl, sourceId: source.id });
+
+  return { rendered, finalUrl, profile, source, article };
 }
 
 async function exists(targetPath) {

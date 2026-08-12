@@ -72,6 +72,90 @@ test('runCli help lists usability options', async () => {
   assert.match(help, /--skip-existing/);
   assert.match(help, /--dry-run/);
   assert.match(help, /--image-retries/);
+  assert.match(help, /--stdout/);
+  assert.match(help, /--no-front-matter/);
+});
+
+test('runCli --stdout prints markdown without touching the filesystem', async () => {
+  const lines = [];
+  const captureCalls = [];
+  const exitCode = await runCli(
+    ['save', 'https://example.com/article', '--stdout'],
+    {
+      cwd: os.tmpdir(),
+      write: (line) => lines.push(line),
+      captureArticleMarkdown: async (options) => {
+        captureCalls.push(options);
+        return { markdown: '---\ntitle: "Demo"\n---\n\n# Demo\n' };
+      },
+      saveArticle: async () => {
+        throw new Error('saveArticle should not run in stdout mode');
+      }
+    }
+  );
+
+  assert.equal(exitCode, 0);
+  assert.equal(captureCalls.length, 1);
+  assert.equal(captureCalls[0].url, 'https://example.com/article');
+  assert.equal(captureCalls[0].frontMatter, true);
+  assert.deepEqual(lines, ['---\ntitle: "Demo"\n---\n\n# Demo']);
+});
+
+test('runCli save falls back to a clipboard URL', async () => {
+  const lines = [];
+  const calls = [];
+  const exitCode = await runCli(
+    ['save'],
+    {
+      cwd: os.tmpdir(),
+      write: (line) => lines.push(line),
+      readClipboard: async () => '  https://example.com/from-clipboard \n',
+      saveArticle: async (options) => {
+        calls.push(options);
+        return {
+          articleDir: '/tmp/articles/demo',
+          manifest: { source: { id: 'generic' }, quality: 'good', warnings: [] }
+        };
+      }
+    }
+  );
+
+  assert.equal(exitCode, 0);
+  assert.equal(calls[0].url, 'https://example.com/from-clipboard');
+  assert.equal(lines[0], 'Using URL from clipboard: https://example.com/from-clipboard');
+});
+
+test('runCli save rejects a clipboard without a URL', async () => {
+  await assert.rejects(
+    () => runCli(['save'], {
+      cwd: os.tmpdir(),
+      write: () => {},
+      readClipboard: async () => 'not a url',
+      saveArticle: async () => {
+        throw new Error('should not be called');
+      }
+    }),
+    /clipboard does not contain an http\(s\) URL/
+  );
+});
+
+test('runCli --stdout keeps clipboard notice away from stdout', async () => {
+  const stdoutLines = [];
+  const stderrLines = [];
+  const exitCode = await runCli(
+    ['save', '--stdout'],
+    {
+      cwd: os.tmpdir(),
+      write: (line) => stdoutLines.push(line),
+      writeError: (line) => stderrLines.push(line),
+      readClipboard: async () => 'https://example.com/from-clipboard',
+      captureArticleMarkdown: async () => ({ markdown: '# Demo\n' })
+    }
+  );
+
+  assert.equal(exitCode, 0);
+  assert.deepEqual(stdoutLines, ['# Demo']);
+  assert.deepEqual(stderrLines, ['Using URL from clipboard: https://example.com/from-clipboard']);
 });
 
 test('runCli dispatches batch command and reports summary', async () => {

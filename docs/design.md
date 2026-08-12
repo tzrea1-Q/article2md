@@ -56,6 +56,10 @@ articles/
       002-diagram-d4e5f6.png
 ```
 
+`index.md` opens with a YAML front matter block (`title`, `source`, `site`, `author`, `saved`, `quality`) so knowledge-base tools can index archives; `--no-front-matter` or `"frontMatter": false` disables it.
+
+`save --stdout` skips the folder entirely: it prints front matter plus Markdown to stdout with remote image URLs preserved, for piping into other tools. `save` without a URL falls back to the clipboard.
+
 ## Quality Levels
 
 - `exact-ish`: fixed source matched and extraction passed sanity checks.
