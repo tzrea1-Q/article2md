@@ -15,7 +15,7 @@ test('README files provide English and Simplified Chinese usage entry points', a
   assert.match(chinese, /article2md batch/);
 });
 
-test('READMEs document the v0.2 usability features', async () => {
+test('READMEs document the current CLI features', async () => {
   const english = await readFile('README.md', 'utf8');
   const chinese = await readFile('README.zh-CN.md', 'utf8');
 
@@ -25,5 +25,8 @@ test('READMEs document the v0.2 usability features', async () => {
     assert.match(readme, /frontMatter/);
     assert.match(readme, /xiaohongshu/i);
     assert.match(readme, /ROADMAP\.md/);
+    assert.match(readme, /"mcpServers"/);
+    assert.match(readme, /save_article/);
+    assert.match(readme, /read_article/);
   }
 });

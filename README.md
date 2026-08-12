@@ -89,6 +89,33 @@ https://openai.com/research/
 https://example.com/article#section
 ```
 
+## Use with AI agents (MCP)
+
+article2md ships an [MCP](https://modelcontextprotocol.io) server, so agents like Cursor, Claude Code, and Claude Desktop can archive articles for you mid-conversation — "save this article to my knowledge base" just works.
+
+Add it to your MCP config (e.g. `~/.cursor/mcp.json` or Claude Desktop's `claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "article2md": {
+      "command": "npx",
+      "args": ["-y", "article2md", "mcp", "--out", "/absolute/path/to/your/articles"]
+    }
+  }
+}
+```
+
+If article2md is installed globally, `"command": "article2md", "args": ["mcp", "--out", "..."]` works too.
+
+Exposed tools:
+
+- `save_article` — archive a URL as Markdown with local images into your articles directory
+- `read_article` — return an article as clean Markdown text without writing files
+- `auth_status` — check which login sessions (zhihu / weixin / xiaohongshu) are saved
+
+`--out` sets the default output directory (`~` is expanded); the agent can override it per call. Logging in for walled sources still happens in your terminal: `article2md auth login <profile>`.
+
 ## Output
 
 Each article becomes a folder. Titles with Chinese characters keep them in the folder name; English-only titles use ASCII slugs.
@@ -178,9 +205,9 @@ node ./src/index.js save "https://example.com/article"
 
 Highlights (see [ROADMAP.md](ROADMAP.md) for details):
 
-- MCP server so agents like Cursor and Claude can call `save_article` as a tool
 - Medium / Substack adapters
 - Single-file export and clipboard watch mode
+- RSS/Atom feed input for batch archiving
 
 ## Contributing
 

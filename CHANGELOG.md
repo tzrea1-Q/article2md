@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format follows the spirit of Keep a Changelog, and this project uses semantic versioning once tagged releases begin.
 
+## 0.3.0 - 2026-08-13
+
+### Added
+
+- MCP server: `article2md mcp` exposes `save_article`, `read_article`, and `auth_status` tools over stdio, so MCP clients like Cursor, Claude Code, and Claude Desktop can archive articles mid-conversation. `--out` sets the default output directory (`~` is expanded); tool calls can override it.
+
 ## 0.2.0 - 2026-08-12
 
 ### Added

@@ -60,6 +60,8 @@ articles/
 
 `save --stdout` skips the folder entirely: it prints front matter plus Markdown to stdout with remote image URLs preserved, for piping into other tools. `save` without a URL falls back to the clipboard.
 
+`article2md mcp` runs an MCP stdio server that reuses the same pipeline: `save_article` maps to the archive flow, `read_article` maps to the stdout capture flow, and `auth_status` reports saved sessions. Nothing outside the protocol is written to stdout.
+
 ## Quality Levels
 
 - `exact-ish`: fixed source matched and extraction passed sanity checks.

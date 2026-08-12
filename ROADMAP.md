@@ -2,7 +2,11 @@
 
 This roadmap tracks where article2md is heading. Items move up when users ask for them — open an issue if something here matters to you.
 
-## v0.2 (current)
+## v0.3 (current)
+
+- MCP server — `article2md mcp` exposes `save_article` / `read_article` / `auth_status` over stdio, so agents like Cursor, Claude Code, and Claude Desktop can archive articles mid-conversation.
+
+## v0.2
 
 - Xiaohongshu source with session auth
 - YAML front matter in `index.md` for Obsidian/Logseq
@@ -10,9 +14,8 @@ This roadmap tracks where article2md is heading. Items move up when users ask fo
 - Clipboard URL fallback (`article2md save` with no arguments)
 - npm distribution (`npm install -g article2md`)
 
-## v0.3 (next)
+## v0.4 (next)
 
-- **MCP server** — `article2md mcp` exposing `save_article` / `capture_markdown` tools, so agents like Cursor, Claude, and other MCP clients can archive articles mid-conversation.
 - **Medium and Substack adapters** — the two most-requested English sources with member-only content patterns.
 - **Single-file export** — `--single-file` writing one `.md` beside your notes instead of a folder, with images inlined or kept remote.
 
