@@ -1,0 +1,37 @@
+name: Bug report
+description: Something is broken or an archive looks wrong
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: article2md version
+      description: Output of `article2md --help` header or `npm ls -g article2md`
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Article URL (if the bug is about a specific page)
+      placeholder: https://example.com/article
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the full command you ran and its output. If an archive was written, `diagnostics.json` and `manifest.json` contents help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: os-node
+    attributes:
+      label: OS and Node.js version
+      placeholder: macOS 15 / Node 22.6
+    validations:
+      required: true

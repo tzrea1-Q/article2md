@@ -8,7 +8,7 @@ import { localizeImages } from './images.js';
 import { createArticlePaths } from './paths.js';
 import { buildPreviewHtml } from './preview.js';
 import { renderPage as defaultRenderPage } from '../browser/render.js';
-import { detectLoginWall, detectWeixinExpired } from '../browser/login-wall.js';
+import { detectBotChallenge, detectLoginWall, detectWeixinExpired } from '../browser/login-wall.js';
 import { detectXiaohongshuVideoNote } from '../browser/xiaohongshu-note.js';
 import {
   resolveAuthProfile,
@@ -255,6 +255,15 @@ async function renderAndExtract({ url, renderPage, onExtractStart = () => {} }) 
     }
   }
 
+  const challenge = detectBotChallenge({ html: rendered.html });
+  if (challenge.challenged) {
+    const host = safeHostname(finalUrl);
+    const hint = profile
+      ? `Run "article2md auth login ${profile}", complete the verification in the opened browser, then retry.`
+      : 'Open the page once in your regular browser to pass the check, then try again later.';
+    throw new Error(`${host} served a bot-verification challenge instead of the article. ${hint}`);
+  }
+
   const source = identifySource(finalUrl);
   onExtractStart();
   const article = extractArticle({ html: rendered.html, url: finalUrl, sourceId: source.id });
@@ -268,6 +277,14 @@ async function exists(targetPath) {
     return true;
   } catch {
     return false;
+  }
+}
+
+function safeHostname(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return 'The site';
   }
 }
 

@@ -152,16 +152,18 @@ Disable it with `--no-front-matter` or `"frontMatter": false` in the config file
 
 article2md recognizes these sources and applies dedicated extraction rules; every other public page goes through the generic article extractor:
 
-Anthropic, OpenAI, Google DeepMind, Google Research, Hugging Face, Microsoft Research, Berkeley AI Research, Lilian Weng, Chip Huyen, Simon Willison, Jiqizhixin (机器之心), QbitAI (量子位), Zhihu (知乎), WeChat Official Accounts (微信公众号), Xiaohongshu (小红书).
+Anthropic, OpenAI, Google DeepMind, Google Research, Hugging Face, Microsoft Research, Berkeley AI Research, Lilian Weng, Chip Huyen, Simon Willison, Jiqizhixin (机器之心), QbitAI (量子位), Zhihu (知乎), WeChat Official Accounts (微信公众号), Xiaohongshu (小红书), Medium, Substack.
+
+Want another site to work great? [Request a source adapter](https://github.com/tzrea1-Q/article2md/issues/new?template=source_request.yml) or add one yourself — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 It intentionally drops page chrome: navigation, ads, footers, recommendations, popups, and comments.
 
-## Session login (Zhihu, WeChat, Xiaohongshu)
+## Session login (Zhihu, WeChat, Xiaohongshu, Medium, Substack)
 
-Some articles require a logged-in browser session. Log in once in a headed Chromium window; archive commands then reuse the saved Playwright `storageState`:
+Some articles require a logged-in browser session — Zhihu login walls, WeChat verification, Xiaohongshu notes, Medium member-only stories, Substack paid posts, or sites that challenge automated browsers. Log in once in a headed Chromium window; archive commands then reuse the saved Playwright `storageState`:
 
 ```bash
-article2md auth login zhihu        # or weixin / xiaohongshu
+article2md auth login zhihu        # or weixin / xiaohongshu / medium / substack
 article2md auth status
 article2md auth logout all
 ```

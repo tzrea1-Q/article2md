@@ -20,7 +20,9 @@ test('contains the fixed AI source list', () => {
       'qbitai',
       'zhihu',
       'weixin',
-      'xiaohongshu'
+      'xiaohongshu',
+      'medium',
+      'substack'
     ]
   );
 });
@@ -44,7 +46,11 @@ test('identifies fixed sources by canonical URL patterns', () => {
     ['https://mp.weixin.qq.com/s/abcdef', 'weixin'],
     ['https://mp.weixin.qq.com/s?__biz=x&mid=1&idx=1&sn=y', 'weixin'],
     ['https://www.xiaohongshu.com/explore/abc123', 'xiaohongshu'],
-    ['https://www.xiaohongshu.com/discovery/item/abc123', 'xiaohongshu']
+    ['https://www.xiaohongshu.com/discovery/item/abc123', 'xiaohongshu'],
+    ['https://medium.com/@writer/designing-local-first-tools-1a2b3c', 'medium'],
+    ['https://blog.medium.com/an-update-3f4d5e', 'medium'],
+    ['https://on.substack.com/p/why-archives-beat-bookmarks', 'substack'],
+    ['https://example.substack.com/p/a-paid-post', 'substack']
   ];
 
   for (const [url, expected] of cases) {

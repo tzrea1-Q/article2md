@@ -20,12 +20,14 @@ test('registers priority source adapters', () => {
     'simon_willison',
     'zhihu',
     'weixin',
-    'xiaohongshu'
+    'xiaohongshu',
+    'medium',
+    'substack'
   ]);
   assert.equal(getAdapter('generic'), null);
 });
 
-for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison', 'zhihu', 'weixin']) {
+for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison', 'zhihu', 'weixin', 'medium', 'substack']) {
   test(`${sourceId} adapter removes source noise and preserves article semantics`, async () => {
     const html = await readFile(path.join(fixtureDir, `${fixtureName(sourceId)}.html`), 'utf8');
     const dom = new JSDOM(html, { url: `https://example.com/${sourceId}` });
@@ -105,6 +107,29 @@ test('xiaohongshu article adapter removes source noise and preserves article sem
   assert.doesNotMatch(result.contentHtml, /should be removed/);
   assert.match(result.title, /\S/);
   assert.equal(result.element.querySelectorAll('script, style, nav, footer, header, aside').length, 0);
+});
+
+test('medium adapter keeps title, byline, and images from story markup', async () => {
+  const html = await readFile(path.join(fixtureDir, 'medium.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://medium.com/@writer/designing-local-first-tools-1a2b3c' });
+  const result = applyAdapter(dom.window.document, getAdapter('medium'));
+
+  assert.equal(result.matched, true);
+  assert.equal(result.title, 'Designing Local-First Tools');
+  assert.equal(result.byline, 'Ada Writer');
+  assert.match(result.contentHtml, /miro\.medium\.com/);
+  assert.equal(result.element.querySelectorAll('button').length, 0);
+});
+
+test('substack adapter extracts the post body and drops subscribe widgets', async () => {
+  const html = await readFile(path.join(fixtureDir, 'substack.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://on.substack.com/p/why-archives-beat-bookmarks' });
+  const result = applyAdapter(dom.window.document, getAdapter('substack'));
+
+  assert.equal(result.matched, true);
+  assert.equal(result.title, 'Why Archives Beat Bookmarks');
+  assert.match(result.byline, /Sam Newsletter/);
+  assert.match(result.contentHtml, /substackcdn\.com/);
 });
 
 test('weixin adapter promotes lazy-loaded image data-src to src', async () => {

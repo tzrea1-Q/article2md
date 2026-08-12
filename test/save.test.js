@@ -86,6 +86,30 @@ test('frontMatter: false writes markdown without a YAML block', async () => {
   }
 });
 
+test('fails clearly when the site serves a bot challenge instead of the article', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-'));
+  try {
+    await assert.rejects(
+      () => saveArticle({
+        url: 'https://medium.com/blog/some-story-1a2b3c',
+        outDir: tmp,
+        renderPage: async () => ({
+          finalUrl: 'https://medium.com/blog/some-story-1a2b3c',
+          html: `
+            <html>
+              <head><title>Just a moment...</title></head>
+              <body><p>Verifying you are human.</p></body>
+            </html>
+          `
+        })
+      }),
+      /medium\.com served a bot-verification challenge.*auth login medium/
+    );
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test('refuses to overwrite an existing article directory by default', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'article2md-'));
   try {

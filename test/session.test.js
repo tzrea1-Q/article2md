@@ -28,6 +28,9 @@ test('resolveAuthProfile maps Xiaohongshu and short-link hosts', () => {
   assert.equal(resolveAuthProfile('https://www.xiaohongshu.com/discovery/item/abc'), 'xiaohongshu');
   assert.equal(resolveAuthProfile('https://xhslink.com/m/abcdef'), 'xiaohongshu');
   assert.equal(resolveAuthProfile('xiaohongshu'), 'xiaohongshu');
+  assert.equal(resolveAuthProfile('https://medium.com/@writer/story-1a2b3c'), 'medium');
+  assert.equal(resolveAuthProfile('https://blog.medium.com/update-3f4d5e'), 'medium');
+  assert.equal(resolveAuthProfile('https://example.substack.com/p/a-post'), 'substack');
 });
 
 test('write/read/delete storageState under ARTICLE2MD_SESSIONS_DIR', async () => {

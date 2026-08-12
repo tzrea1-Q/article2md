@@ -6,6 +6,8 @@ import { adapter as simonWillison } from './adapters/simon-willison.js';
 import { adapter as zhihu } from './adapters/zhihu.js';
 import { adapter as weixin } from './adapters/weixin.js';
 import { adapter as xiaohongshu } from './adapters/xiaohongshu.js';
+import { adapter as medium } from './adapters/medium.js';
+import { adapter as substack } from './adapters/substack.js';
 
 const ADAPTERS = [
   anthropic,
@@ -15,7 +17,9 @@ const ADAPTERS = [
   simonWillison,
   zhihu,
   weixin,
-  xiaohongshu
+  xiaohongshu,
+  medium,
+  substack
 ];
 
 const COMMON_REMOVE_SELECTORS = [
@@ -79,15 +83,31 @@ function removeNoise(element, selectors) {
   }
 }
 
+// Comma lists are tried one selector at a time, in order. A plain
+// `querySelector('h1.post-title, h1')` would return whichever matches first in
+// document order, letting a site masthead <h1> shadow the real article title.
 function textFromSelector(element, document, selector) {
   if (!selector) {
     return '';
   }
 
-  return cleanText(
-    element.querySelector(selector)?.textContent
-      ?? document.querySelector(selector)?.textContent
-  );
+  const selectors = String(selector)
+    .split(',')
+    .map((candidate) => candidate.trim())
+    .filter(Boolean);
+
+  for (const candidate of selectors) {
+    const text = cleanText(
+      element.querySelector(candidate)?.textContent
+        ?? document.querySelector(candidate)?.textContent
+    );
+
+    if (text) {
+      return text;
+    }
+  }
+
+  return '';
 }
 
 function cleanText(value = '') {

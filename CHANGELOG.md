@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format follows the spirit of Keep a Changelog, and this project uses semantic versioning once tagged releases begin.
 
+## 0.4.0 - 2026-08-13
+
+### Added
+
+- Medium and Substack fixed sources with dedicated adapters, member-wall/paywall detection, and session auth (`auth login medium` / `auth login substack`).
+- Bot-challenge detection: pages like Cloudflare "Just a moment…" now fail with an actionable error (log in via `auth login <profile>` to reuse a verified session) instead of being archived as if they were articles.
+- Issue templates (bug, feature, source adapter request), a pull request template, and a step-by-step adapter guide in CONTRIBUTING.md.
+
+### Changed
+
+- Adapter metadata selectors with comma lists are now tried in priority order, fixing wrong titles when a site masthead `<h1>` appears before the article title (e.g. Substack).
+- The local UI renders login/logout controls dynamically from the auth profile registry, so new sources need no UI changes.
+- The release workflow publishes to npm via OIDC trusted publishing; no token secret required.
+
 ## 0.3.0 - 2026-08-13
 
 ### Added
