@@ -101,6 +101,13 @@ export const SOURCES = [
     name: 'Substack',
     domains: ['substack.com'],
     qualityWhenMatched: 'exact-ish'
+  },
+  {
+    id: 'lol',
+    name: 'League of Legends China',
+    domains: ['lol.qq.com'],
+    pathPrefixes: ['/news/'],
+    qualityWhenMatched: 'exact-ish'
   }
 ];
 

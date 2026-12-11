@@ -89,6 +89,18 @@ https://openai.com/research/
 https://example.com/article#section
 ```
 
+## 在已打开的页面里使用
+
+`article2md/page` 可以在已经打开的页面里直接抽取文章（Electron 窗口、浏览器扩展），不需要 jsdom 和 Playwright。为浏览器打包后在页面里运行：
+
+```js
+import { extractFromPage } from 'article2md/page';
+
+const { status, title, byline, published, markdown, images } = extractFromPage(document, location.href);
+```
+
+`status` 是 `ok`、`empty`、`gone`（已删除或过期），或 `verify`：网站要求访问者先完成验证，这时把页面显示给用户，由用户自己完成后再调用一次。页面本身不会被改动。
+
 ## 配合 AI Agent 使用（MCP）
 
 article2md 内置 [MCP](https://modelcontextprotocol.io) 服务器，Cursor、Claude Code、Claude Desktop 等 Agent 可以在对话中直接帮你归档文章——说一句"把这篇文章存进我的知识库"就行。
@@ -139,6 +151,7 @@ articles/
 title: "Building effective agents"
 source: "https://www.anthropic.com/engineering/building-effective-agents"
 site: "Anthropic"
+published: "2024-12-19"
 saved: "2026-08-12T15:46:18.177Z"
 quality: "exact-ish"
 ---
@@ -152,7 +165,7 @@ quality: "exact-ish"
 
 以下来源会应用专门的抽取规则，其他公开网页走通用文章提取流程：
 
-Anthropic、OpenAI、Google DeepMind、Google Research、Hugging Face、Microsoft Research、Berkeley AI Research、Lilian Weng、Chip Huyen、Simon Willison、机器之心、量子位、知乎、微信公众号、小红书、Medium、Substack。
+Anthropic、OpenAI、Google DeepMind、Google Research、Hugging Face、Microsoft Research、Berkeley AI Research、Lilian Weng、Chip Huyen、Simon Willison、机器之心、量子位、知乎、微信公众号、小红书、Medium、Substack、英雄联盟官网资讯。
 
 希望支持某个网站？[提交来源请求](https://github.com/tzrea1-Q/article2md/issues/new?template=source_request.yml)，或者参考 [CONTRIBUTING.md](CONTRIBUTING.md) 自己动手加一个。
 

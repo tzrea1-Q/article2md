@@ -1,6 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
 import { applyAdapter, getAdapter } from '../sources/adapters.js';
+import { normalizePublished } from './published.js';
 
 const SHORT_ARTICLE_THRESHOLD = 80;
 
@@ -65,6 +66,7 @@ function extractFromDocument({ document, fallback, url, adapter }) {
     title,
     byline,
     excerpt,
+    published: normalizePublished(adapter.date || parsed?.publishedTime),
     contentHtml,
     textLength,
     warnings,

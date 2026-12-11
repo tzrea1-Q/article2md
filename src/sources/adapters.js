@@ -7,6 +7,7 @@ import { adapter as zhihu } from './adapters/zhihu.js';
 import { adapter as weixin } from './adapters/weixin.js';
 import { adapter as xiaohongshu } from './adapters/xiaohongshu.js';
 import { adapter as medium } from './adapters/medium.js';
+import { adapter as lol } from './adapters/lol.js';
 import { adapter as substack } from './adapters/substack.js';
 
 const ADAPTERS = [
@@ -19,7 +20,8 @@ const ADAPTERS = [
   weixin,
   xiaohongshu,
   medium,
-  substack
+  substack,
+  lol
 ];
 
 const COMMON_REMOVE_SELECTORS = [

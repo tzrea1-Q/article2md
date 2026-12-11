@@ -89,6 +89,18 @@ https://openai.com/research/
 https://example.com/article#section
 ```
 
+## Use inside an open page
+
+`article2md/page` extracts an article from a page that is already open — an Electron window, a browser extension — without jsdom or Playwright. Bundle it for the browser and run it there:
+
+```js
+import { extractFromPage } from 'article2md/page';
+
+const { status, title, byline, published, markdown, images } = extractFromPage(document, location.href);
+```
+
+`status` is `ok`, `empty`, `gone` (deleted or expired), or `verify` when the site wants the visitor to pass a check first: show the page to the user, let them pass it, and call it again. The page itself is not changed.
+
 ## Use with AI agents (MCP)
 
 article2md ships an [MCP](https://modelcontextprotocol.io) server, so agents like Cursor, Claude Code, and Claude Desktop can archive articles for you mid-conversation — "save this article to my knowledge base" just works.
@@ -139,6 +151,7 @@ articles/
 title: "Building effective agents"
 source: "https://www.anthropic.com/engineering/building-effective-agents"
 site: "Anthropic"
+published: "2024-12-19"
 saved: "2026-08-12T15:46:18.177Z"
 quality: "exact-ish"
 ---
@@ -152,7 +165,7 @@ Disable it with `--no-front-matter` or `"frontMatter": false` in the config file
 
 article2md recognizes these sources and applies dedicated extraction rules; every other public page goes through the generic article extractor:
 
-Anthropic, OpenAI, Google DeepMind, Google Research, Hugging Face, Microsoft Research, Berkeley AI Research, Lilian Weng, Chip Huyen, Simon Willison, Jiqizhixin (机器之心), QbitAI (量子位), Zhihu (知乎), WeChat Official Accounts (微信公众号), Xiaohongshu (小红书), Medium, Substack.
+Anthropic, OpenAI, Google DeepMind, Google Research, Hugging Face, Microsoft Research, Berkeley AI Research, Lilian Weng, Chip Huyen, Simon Willison, Jiqizhixin (机器之心), QbitAI (量子位), Zhihu (知乎), WeChat Official Accounts (微信公众号), Xiaohongshu (小红书), Medium, Substack, League of Legends China news (英雄联盟官网).
 
 Want another site to work great? [Request a source adapter](https://github.com/tzrea1-Q/article2md/issues/new?template=source_request.yml) or add one yourself — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
