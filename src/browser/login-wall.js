@@ -1,8 +1,8 @@
 import { JSDOM } from 'jsdom';
+import { isWeixinVerificationText, weixinGonePhrase } from './weixin-status.js';
 
 const ZHIHU_ARTICLE_SELECTORS = ['.Post-RichText', '.RichText', 'article'];
 const ZHIHU_LOGIN_PHRASES = ['登录后查看完整内容', '登录查看完整内容', '请登录后查看'];
-const WEIXIN_EXPIRED_PHRASES = ['已被发布者删除', '链接已过期', '内容不存在'];
 const XIAOHONGSHU_LOGIN_PHRASES = ['登录后查看', '请登录', '立即登录', '登录查看'];
 const XIAOHONGSHU_VERIFY_PHRASES = ['安全检查', '完成验证后即可继续访问', '请完成验证后继续访问'];
 const MEDIUM_WALL_MARKERS = ['"isAccessibleForFree":false', 'Member-only story', 'member-only story'];
@@ -36,10 +36,6 @@ function isZhihuLoginWall(html, url) {
 
   const document = new JSDOM(html).window.document;
   return getMaxArticleTextLength(document) < 80;
-}
-
-function isWeixinVerificationWall(html) {
-  return html.includes('环境异常') || html.includes('完成验证后即可继续访问');
 }
 
 function isXiaohongshuVerificationWall(html) {
@@ -103,7 +99,7 @@ export function detectLoginWall({ html, url, authProfile }) {
     return { blocked: true, reason: 'substack login required', hint: 'auth_login' };
   }
 
-  if (authProfile === 'weixin' && isWeixinVerificationWall(html)) {
+  if (authProfile === 'weixin' && isWeixinVerificationText(html)) {
     return { blocked: true, reason: 'weixin verification required', hint: 'manual' };
   }
 
@@ -171,7 +167,7 @@ export function detectWeixinExpired({ html, url }) {
     return { expired: false, reason: '' };
   }
 
-  const phrase = WEIXIN_EXPIRED_PHRASES.find((p) => html.includes(p));
+  const phrase = weixinGonePhrase(html);
   if (phrase) {
     return { expired: true, reason: phrase };
   }

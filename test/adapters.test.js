@@ -22,12 +22,13 @@ test('registers priority source adapters', () => {
     'weixin',
     'xiaohongshu',
     'medium',
-    'substack'
+    'substack',
+    'lol'
   ]);
   assert.equal(getAdapter('generic'), null);
 });
 
-for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison', 'zhihu', 'weixin', 'medium', 'substack']) {
+for (const sourceId of ['anthropic', 'openai', 'huggingface', 'lilian_weng', 'simon_willison', 'zhihu', 'weixin', 'medium', 'substack', 'lol']) {
   test(`${sourceId} adapter removes source noise and preserves article semantics`, async () => {
     const html = await readFile(path.join(fixtureDir, `${fixtureName(sourceId)}.html`), 'utf8');
     const dom = new JSDOM(html, { url: `https://example.com/${sourceId}` });

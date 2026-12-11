@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format follows the spirit of Keep a Changelog, and this project uses semantic versioning once tagged releases begin.
 
+## Unreleased
+
+### Added
+
+- `published` in the front matter: the publication time, for sources whose page gives one.
+- `article2md/page`: `extractFromPage(document, url)` extracts an article inside a page that is already open, such as an Electron window or a browser extension, without jsdom or Playwright.
+- Adapter for League of Legends China news (`lol.qq.com/news/`).
+
 ## 0.4.0 - 2026-08-13
 
 ### Added

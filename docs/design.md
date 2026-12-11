@@ -27,6 +27,7 @@ The MVP supports one URL at a time. It prioritizes fixed high-quality AI sources
 - `xiaohongshu`: `xiaohongshu.com` (short-link entrances: `xhslink.com`; video notes unsupported)
 - `medium`: `medium.com` (member-only stories need a logged-in session)
 - `substack`: `substack.com` subdomains (paid posts need a logged-in subscriber session; custom domains fall back to generic extraction)
+- `lol`: `lol.qq.com/news/` (posts shared from the League of Legends app)
 
 ## Architecture
 

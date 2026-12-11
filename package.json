@@ -41,6 +41,11 @@
     "CHANGELOG.md",
     "article2md.config.example.json"
   ],
+  "exports": {
+    "./page": "./src/extract/page.js",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "article2md": "src/index.js"
   },

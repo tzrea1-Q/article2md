@@ -155,6 +155,7 @@ export async function saveArticle({
       url: finalUrl,
       siteName: source.id === 'generic' ? null : source.name,
       author: article.byline,
+      published: article.published,
       savedAt: capturedAt,
       quality
     })
@@ -201,6 +202,7 @@ export async function captureArticleMarkdown({
       url: finalUrl,
       siteName: source.id === 'generic' ? null : source.name,
       author: article.byline,
+      published: article.published,
       savedAt: now().toISOString()
     })
     : '';

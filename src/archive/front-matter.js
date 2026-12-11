@@ -1,9 +1,10 @@
-export function buildFrontMatter({ title, url, siteName, author, savedAt, quality }) {
+export function buildFrontMatter({ title, url, siteName, author, published, savedAt, quality }) {
   const fields = [
     ['title', title],
     ['source', url],
     ['site', siteName],
     ['author', author],
+    ['published', published],
     ['saved', savedAt],
     ['quality', quality]
   ];
